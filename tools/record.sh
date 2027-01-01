@@ -28,10 +28,13 @@ film() { # seconds
         n=$((n + 1))
     done
 }
-film 2
+film 1
 mock $UP $BAT org.freedesktop.DBus.Mock.UpdateProperties $UP.Device "{'State': <uint32 1>}"
 film 5
 pactl set-sink-volume test 80%
 film 3
+# full and still plugged in: the ring goes to the volume
+mock $UP $BAT org.freedesktop.DBus.Mock.UpdateProperties $UP.Device "{'State': <uint32 4>, 'Percentage': <100.0>}"
+film 2
 mock $UP $BAT org.freedesktop.DBus.Mock.UpdateProperties $UP.Device "{'State': <uint32 2>, 'Percentage': <12.0>}"
-film 3
+film 2

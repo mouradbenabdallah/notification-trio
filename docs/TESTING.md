@@ -11,6 +11,8 @@ settings or services.
 On GNOME 49 to 51 the same script runs inside a chroot of a newer Ubuntu. Set `GSK_RENDERER=cairo`
 there, or the preferences window is very slow without a GPU.
 
+`tests/shell/french.sh` checks the translations; it needs the French language packs.
+
 ## By hand, on your machine
 
     # GNOME 49+ (needs mutter-devkit)

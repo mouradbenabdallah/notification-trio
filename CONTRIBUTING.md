@@ -24,7 +24,7 @@ It is written for Ubuntu 24.04. See [docs/TESTING.md](docs/TESTING.md).
 | `src/headphones.js`, `menu.js` | Headphone battery and the Quick Settings details |
 | `prefs.js`, `schemas/` | Preferences |
 | `po/` | Translations |
-| `tools/` | Packaging, sketches, previews and README art |
+| `tools/` | Packaging, benchmark, recording and README art |
 
 ## Rules
 

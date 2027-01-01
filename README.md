@@ -25,7 +25,7 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 ## See it move
 
 <div align="center">
-<img src="docs/demo.gif" width="192" alt="The icon in the top bar while the charger is plugged in, the volume changes and the battery gets low.">
+<img src="docs/demo.gif" width="128" alt="The icon in the top bar while the charger is plugged in, the volume changes, the battery gets full and then low.">
 <br><sub>The real icon, enlarged, recorded in a headless GNOME Shell with a simulated battery</sub>
 </div>
 
@@ -35,16 +35,18 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 
 | Part of the icon | Shows |
 | :--- | :--- |
-| **Outer ring** | Battery level. Green and flowing while charging, red with a `!` when low |
+| **Outer ring** | Battery level: green while charging, red with a `!` when low. **Volume** on a desktop PC, or when plugged in and full |
 | **Centre** | Wi-Fi strength, Ethernet, connecting, off, disconnected, no internet |
-| **Bottom arc** | Volume. A cross when muted |
+| **Bottom arc** | Volume, while the ring shows the battery. A cross when muted |
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
 
 ## Features
 
 - **Live** battery, network and volume, without polling
-- **Animations:** charging flow, connecting sweep, volume number, low-battery pulse
+- **Made for PCs:** a desktop, or a full laptop on its charger, gets the volume on the big ring
+- **Animations:** a short charging show when you plug in, connecting sweep, volume number, springy pulse
+- **Light:** nothing redraws while nothing changes
 - **Scroll** on the icon to change the volume, **click** for Quick Settings
 - **Safe to remove:** disabling it brings GNOME's icons back
 - **Privacy first:** microphone, camera, screen sharing, location and VPN icons stay visible

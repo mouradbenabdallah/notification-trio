@@ -12,6 +12,17 @@ One animated top-bar icon for **Wi-Fi, battery and volume** on Fedora GNOME.
 Hide GNOME's three icons, draw one icon, show live data, restore cleanly.
 See [docs/SCOPE.md](docs/SCOPE.md).
 
+## Features
+
+- [x] One icon: battery ring, network in the centre, volume arc below
+- [x] GNOME's three icons hidden, and restored when disabled
+- [x] Charging flow, connecting sweep, volume and low-battery animations
+- [x] Scroll on the icon to change volume, click for Quick Settings
+- [x] Preferences: animations, percentage, colours
+- [ ] Tested on Fedora and on real hardware
+
+![Icon states](docs/icon-states.png)
+
 ## Requirements
 
 - GNOME Shell 46 (the only version tested so far, on Ubuntu 24.04)
@@ -40,6 +51,11 @@ rm ~/.local/share/gnome-shell/extensions/status-trio@mouradbenabdallah
 ## Development
 
 Test in a separate shell, not your main session. See [docs/TESTING.md](docs/TESTING.md).
+
+    gjs -m tests/unit/state.test.js   # unit tests
+    tests/shell/run.sh                # headless GNOME Shell
+    npm run lint
+    tools/pack.sh                     # installable zip
 
 ## Contributing
 

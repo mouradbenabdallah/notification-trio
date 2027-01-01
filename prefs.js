@@ -38,6 +38,8 @@ export default class StatusTrioPreferences extends ExtensionPreferences {
         group.add(switchRow(settings, 'animations', _('Animations')));
         group.add(switchRow(settings, 'show-percentage', _('Show battery percentage')));
         group.add(switchRow(settings, 'swap-gauges', _('Show volume on the outer ring')));
+        group.add(switchRow(settings, 'rest-when-full', _('Show volume on the ring when plugged in and full')));
+        group.add(switchRow(settings, 'charging-loop', _('Repeat the charging animation')));
         group.add(switchRow(settings, 'details', _('Details in Quick Settings')));
         group.add(switchRow(settings, 'headphones', _('Show headphone battery when they connect')));
         const level = Adw.SpinRow.new_with_range(5, 50, 5);

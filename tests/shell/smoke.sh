@@ -33,6 +33,10 @@ sleep 2
 echo "     $(ev "$TRIO.accessible_name")"
 check "Wi-Fi shown" "$TRIO.accessible_name.includes('Wi-Fi')"
 check "signal strength read" "$TRIO.accessible_name.includes('good signal')"
+sleep 1
+ev "const t = $TRIO; t.paints = 0; t._area.connect('repaint', () => t.paints++); true" >/dev/null
+mock $NM $NMO/AccessPoint/ap0 org.freedesktop.DBus.Mock.UpdateProperties $NM.AccessPoint "{'Strength': <byte 70>}"; sleep 1
+check "no redraw when nothing visible changes" "$TRIO.paints === 0"
 mock $NM $NMO/AccessPoint/ap0 org.freedesktop.DBus.Mock.UpdateProperties $NM.AccessPoint "{'Strength': <byte 20>}"; sleep 1
 check "signal strength follows changes" "$TRIO.accessible_name.includes('weak signal')"
 
@@ -81,11 +85,27 @@ name() { echo "     $(ev "$TRIO.accessible_name")"; }
 
 bat "{'State': <uint32 1>}"
 check "charging" "$TRIO.accessible_name.includes('charging')"
-check "charging effect runs" "$TRIO._timers.has('charge')"
-sleep 3; shot 1080 0 200 32 "$T/charging.png"
+check "charging effect runs" "$TRIO._charge !== null"
+sleep 1; shot 1080 0 200 32 "$T/charging.png"
+sleep 5
+check "charging effect ends by itself" "$TRIO._charge === null"
 bat "{'State': <uint32 2>, 'Percentage': <12.0>}"
 check "low battery" "$TRIO.accessible_name.includes('12 percent, low')"
-check "charging effect stopped" "!$TRIO._timers.has('charge')"
+check "no charging effect on battery" "$TRIO._charge === null"
+ev "$EXT.stateObj.getSettings().set_boolean('charging-loop', true); true" >/dev/null
+bat "{'State': <uint32 1>}"; sleep 5
+check "charging effect can repeat" "$TRIO._charge !== null"
+bat "{'State': <uint32 2>}"
+check "repeating effect stops when unplugged" "$TRIO._charge === null"
+ev "$EXT.stateObj.getSettings().reset('charging-loop'); true" >/dev/null
+
+# a full, plugged-in PC: the ring goes to the volume
+bat "{'State': <uint32 4>, 'Percentage': <100.0>}"; sleep 1
+check "full battery leaves the ring to the volume" "$TRIO._shownBattery === null && $TRIO._ringRole === 'volume'"
+shot 1080 0 200 32 "$T/resting.png"
+bat "{'State': <uint32 5>, 'Percentage': <80.0>}"
+check "charge limit counts as resting" "$TRIO._shownBattery === null && $EXT.stateObj._details._label.text.includes('not charging')"
+bat "{'State': <uint32 2>, 'Percentage': <12.0>}"
 
 ev "$EXT.stateObj.getSettings().set_boolean('show-percentage', true); true" >/dev/null; sleep 1
 check "percentage label" "$TRIO._label.visible && $TRIO._label.text === '12%'"
@@ -116,8 +136,8 @@ name
 check "Ethernet" "$TRIO.accessible_name.includes('wired network')"
 check "connecting animation stopped" "!$TRIO._timers.has('phase')"
 
-# CPU while charging
-bat "{'State': <uint32 1>, 'IsPresent': <true>}"
+# CPU while charging, after the effect has played
+bat "{'State': <uint32 1>, 'IsPresent': <true>}"; sleep 6
 a=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat); sleep 10; b=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat)
 echo "     shell CPU ticks in 10 s while charging: $((b - a))"
 bat "{'State': <uint32 2>, 'IsPresent': <false>}"
@@ -155,9 +175,12 @@ check "preferences window opened" "global.get_window_actors().some(a => a.meta_w
 shot 0 0 1280 800 "$T/prefs.png"
 
 # idle cost: CPU ticks used by the shell over 10 s with nothing changing
+sleep 2
+ev "const t = $TRIO; t.paints = 0; t._area.connect('repaint', () => t.paints++); true" >/dev/null
 ticks() { awk '{print $14 + $15}' /proc/$SHELL_PID/stat; }
 a=$(ticks); sleep 10; b=$(ticks)
 echo "     shell CPU ticks in 10 idle seconds, extension on: $((b - a))"
+check "an idle icon never redraws" "$TRIO.paints === 0 && $TRIO._charge === null"
 ev "Main.extensionManager.disableExtension('$UUID'); true" >/dev/null; sleep 1
 a=$(ticks); sleep 10; b=$(ticks)
 echo "     shell CPU ticks in 10 idle seconds, extension off: $((b - a))"

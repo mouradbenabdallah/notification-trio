@@ -99,3 +99,12 @@ msgstr "لون البطارية المنخفضة"
 
 msgid "Charging colour"
 msgstr "لون الشحن"
+
+msgid "plugged in, not charging"
+msgstr "موصول دون شحن"
+
+msgid "Show volume on the ring when plugged in and full"
+msgstr "إظهار الصوت على الحلقة عند التوصيل واكتمال الشحن"
+
+msgid "Repeat the charging animation"
+msgstr "تكرار حركة الشحن"

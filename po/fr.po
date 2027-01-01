@@ -99,3 +99,12 @@ msgstr "Couleur de batterie faible"
 
 msgid "Charging colour"
 msgstr "Couleur de charge"
+
+msgid "plugged in, not charging"
+msgstr "branché, sans charger"
+
+msgid "Show volume on the ring when plugged in and full"
+msgstr "Volume sur l’anneau quand l’ordinateur est branché et chargé"
+
+msgid "Repeat the charging animation"
+msgstr "Répéter l’animation de charge"

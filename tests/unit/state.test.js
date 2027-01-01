@@ -1,7 +1,7 @@
 // gjs -m tests/unit/state.test.js
 import System from 'system';
 import {chargingFrame, BURST_MS, CYCLE_MS, BEAT_MS} from '../../src/charging.js';
-import {describe, detailLines, formatDuration, isLow, wifiLevel} from '../../src/state.js';
+import {describe, detailLines, formatDuration, isLow, shownBattery, wifiLevel} from '../../src/state.js';
 
 let failed = 0;
 function equal(name, actual, expected) {
@@ -44,6 +44,14 @@ equal('details', detailLines({
     net: {kind: 'wifi', name: 'Home'},
     headphones: [{name: 'Buds', percent: 80}],
 }).join(' | '), 'Battery 40% · 1 h left | Wi-Fi: Home | Buds: 80%');
+
+const on = {rest: true, swap: false, low: false};
+equal('full battery rests', shownBattery(battery(100, {full: true}), on), null);
+equal('held battery rests', shownBattery(battery(80, {holding: true}), on), null);
+equal('charging battery shows', shownBattery(battery(80, {charging: true}), on).percent, 80);
+equal('low held battery shows', shownBattery(battery(9, {holding: true}), {...on, low: true}).percent, 9);
+equal('rest can be turned off', shownBattery(battery(100, {full: true}), {...on, rest: false}).percent, 100);
+equal('swapped layout keeps it', shownBattery(battery(100, {full: true}), {...on, swap: true}).percent, 100);
 
 print(failed ? `${failed} failed` : 'all unit tests passed');
 System.exit(failed ? 1 : 0);

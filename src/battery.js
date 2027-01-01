@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 
 const CHARGING = 1;
 const FULL = 4;
+const PENDING_CHARGE = 5; // plugged in, held at a charge limit
 
 // Watches UPower's DisplayDevice. No polling.
 export class Battery {
@@ -35,6 +36,7 @@ export class Battery {
         const state = this._get('State');
         this.value = this._proxy.g_name_owner && this._get('IsPresent')
             ? {percent: this._get('Percentage') ?? 0, charging: state === CHARGING, full: state === FULL,
+                holding: state === PENDING_CHARGE,
                 seconds: this._get(state === CHARGING ? 'TimeToFull' : 'TimeToEmpty') ?? 0}
             : null;
         this._onChange();

@@ -14,6 +14,13 @@ export function isLow(battery, threshold = LOW_BATTERY) {
     return battery !== null && !battery.charging && !battery.full && battery.percent < threshold;
 }
 
+// The battery the icon should draw. A PC that is plugged in and full (or held at
+// its charge limit) has nothing to say about it, so the ring goes to the volume.
+export function shownBattery(battery, {rest, swap, low}) {
+    const resting = battery && (battery.full || battery.holding) && !low;
+    return resting && rest && !swap ? null : battery;
+}
+
 // 5400 seconds -> "1 h 30 min"
 export function formatDuration(seconds, t = same) {
     const minutes = Math.round(seconds / 60);
@@ -73,6 +80,8 @@ export function detailLines({battery, net, headphones}, t = same) {
         let text = percent(t('Battery %s%'), battery.percent);
         if (battery.full)
             text += ` · ${t('fully charged')}`;
+        else if (battery.holding)
+            text += ` · ${t('plugged in, not charging')}`;
         else if (battery.seconds > 0)
             text += ` · ${t(battery.charging ? '%s until full' : '%s left').replace('%s', formatDuration(battery.seconds, t))}`;
         lines.push(text);

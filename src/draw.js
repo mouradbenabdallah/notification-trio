@@ -239,7 +239,7 @@ function drawNumber(cr, s, {text, alpha, glyph}, colors) {
  * @param cr - a Cairo context, origin at the top left of an s by s square
  * @param model - {battery: {level, charging, low, effect}|null,
  *     net: {kind, level, phase, limited}, volume: {level, muted}|null,
- *     overlay: {text, alpha, glyph}|undefined, swap: boolean}
+ *     overlay: {text, alpha, glyph}|undefined, swap: boolean, reveal: 0..1}
  * @param colors - {fg, low, charging} as [r, g, b] in 0..1
  */
 export function drawIcon(cr, s, model, colors) {
@@ -247,14 +247,17 @@ export function drawIcon(cr, s, model, colors) {
     cr.setLineCap(1); // round
     cr.setLineJoin(1);
     const gauges = [batteryGauge(battery, colors), volumeGauge(volume, colors)];
-    const [ring, bottom] = swap ? gauges.reverse() : gauges;
+    // Without a battery to show, the volume gets the big ring.
+    const volumeOnRing = swap || !battery;
+    const [ring, bottom] = volumeOnRing ? gauges.reverse() : gauges;
+    const reveal = model.reveal ?? 1;
     const marker = Boolean(battery && (battery.charging || battery.low));
     if (ring)
-        drawRing(cr, s, ring, marker, colors);
+        drawRing(cr, s, {...ring, level: ring.level * reveal}, marker, colors);
     if (bottom)
         drawBottom(cr, s, bottom, colors);
     if (marker)
-        drawMarker(cr, s, battery, swap ? null : battery.level, colors);
+        drawMarker(cr, s, battery, volumeOnRing ? null : battery.level, colors);
     const mix = overlay?.alpha ?? 0;
     if (mix <= 0) {
         // The common case: no off-screen buffer.

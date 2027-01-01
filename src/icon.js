@@ -5,11 +5,12 @@ import St from 'gi://St';
 
 import {SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
-import {chargingFrame, FRAME_MS} from './charging.js';
+import {chargingFrame, FRAME_MS, LOOP_FRAME_MS, PLAY_MS} from './charging.js';
 import {drawIcon} from './draw.js';
-import {describe, isLow, wifiLevel} from './state.js';
+import {describe, isLow, shownBattery, wifiLevel} from './state.js';
 
 const GLIDE_MS = 350;
+const SWEEP_MS = 450;
 const OVERLAY_MS = 1500;
 const PHASE_MS = 300;
 
@@ -29,8 +30,9 @@ class TrioIndicator extends SystemIndicator {
         this._onScroll = onScroll;
         this._model = {battery: null, net: {kind: 'unavailable'}, volume: null};
         this._phase = 0;
-        this._chargeStart = null;
-        this._burst = false;
+        this._charge = null; // Clutter.Timeline while the charging effect plays
+        this._key = null;
+        this._ringRole = null;
         this._timers = new Map();
         this._scrollRest = 0;
 
@@ -54,10 +56,13 @@ class TrioIndicator extends SystemIndicator {
         this._batteryLevel = adjustment(1);
         this._volumeLevel = adjustment(2);
         this._overlay = adjustment(1);
+        this._reveal = adjustment(1);
+        this._reveal.value = 1;
 
         this.connect('scroll-event', (_actor, event) => this._scroll(event));
         this._settings.connectObject('changed', () => {
             this._colors = null;
+            this._key = null;
             this._refresh();
         }, this);
         St.Settings.get().connectObject('notify::enable-animations', () => this._refresh(), this);
@@ -70,6 +75,10 @@ class TrioIndicator extends SystemIndicator {
     }
 
     _glide(adjustment, value, duration = GLIDE_MS) {
+        const moving = adjustment.get_transition('value') !== null;
+        // Nothing to move: do not start a transition that redraws for nothing.
+        if (!moving && adjustment.value === value)
+            return;
         adjustment.remove_transition('value');
         if (this._animate && duration && this._area.mapped) {
             adjustment.ease(value, {duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
@@ -96,11 +105,12 @@ class TrioIndicator extends SystemIndicator {
     _pulse() {
         if (!this._animate)
             return;
-        const ease = (scale, onComplete) => this._area.ease({
-            scale_x: scale, scale_y: scale, duration: 180,
-            mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete,
+        const ease = (scale, duration, mode, onComplete) => this._area.ease({
+            scale_x: scale, scale_y: scale, duration, mode, onComplete,
         });
-        ease(1.25, () => ease(1));
+        // Grow, then settle with a small overshoot, like a spring.
+        ease(1.2, 160, Clutter.AnimationMode.EASE_OUT_CUBIC,
+            () => ease(1, 340, Clutter.AnimationMode.EASE_OUT_BACK));
     }
 
     // model: {battery, net, volume} as reported by the sources.
@@ -111,13 +121,13 @@ class TrioIndicator extends SystemIndicator {
         const {battery, volume} = model;
 
         if (battery)
-            this._glide(this._batteryLevel, battery.percent / 100, old.battery ? GLIDE_MS : 0);
+            this._glide(this._batteryLevel, Math.round(battery.percent) / 100, old.battery ? GLIDE_MS : 0);
         if (volume)
             this._glide(this._volumeLevel, volume.level, old.volume ? GLIDE_MS : 0);
 
         if (battery?.charging && old.battery && !old.battery.charging) {
-            this._burst = true;
             this._pulse();
+            this._playCharging(false);
         }
         else if (this._isLow(battery) && old.battery && !this._isLow(old.battery))
             this._pulse();
@@ -159,21 +169,55 @@ class TrioIndicator extends SystemIndicator {
             this._cancel('phase');
             this._phase = 0;
         }
-        // The charging effect runs only while charging.
-        if (battery?.charging && this._animate) {
-            if (this._chargeStart === null) {
-                this._chargeStart = GLib.get_monotonic_time();
-                this._nextFrame();
-            }
-        } else {
-            this._cancel('charge');
-            this._chargeStart = null;
-            this._burst = false;
-        }
+        // Plays when plugged in (see update), or for as long as it charges if asked to.
+        const loop = this._settings.get_boolean('charging-loop');
+        const playing = battery?.charging && this._animate;
+        if (playing && loop && !(this._charge && this._loop))
+            this._playCharging(true);
+        else if (this._charge && (!playing || (!loop && this._loop)))
+            this._stopCharging();
         this._label.visible = battery !== null && this._settings.get_boolean('show-percentage');
         this._label.text = battery ? `${Math.round(battery.percent)}%` : '';
         this.accessible_name = describe(this._model, this._settings.get_int('low-level'), this._t);
-        this._area.queue_repaint();
+        this._sweepOnNewRole();
+        this._repaintIfChanged();
+    }
+
+    get _shownBattery() {
+        const {battery} = this._model;
+        return shownBattery(battery, {
+            rest: this._settings.get_boolean('rest-when-full'),
+            swap: this._settings.get_boolean('swap-gauges'),
+            low: this._isLow(battery),
+        });
+    }
+
+    // The ring fills from empty when it changes what it shows.
+    _sweepOnNewRole() {
+        if (!this._model.volume)
+            return;
+        const role = this._settings.get_boolean('swap-gauges') || !this._shownBattery ? 'volume' : 'battery';
+        if (this._ringRole && role !== this._ringRole && this._animate) {
+            this._reveal.value = 0;
+            this._glide(this._reveal, 1, SWEEP_MS);
+        }
+        this._ringRole = role;
+    }
+
+    // Sources report often (signal strength, battery readings). Redraw only when
+    // something visible differs; levels and the overlay redraw by themselves.
+    _repaintIfChanged() {
+        const {net, volume} = this._model;
+        const battery = this._shownBattery;
+        const key = [
+            battery?.charging, battery && this._isLow(battery), battery !== null,
+            net.kind, net.kind === 'wifi' ? wifiLevel(net.strength) : 0, net.limited,
+            volume?.muted, volume !== null, this._phase, this._animate, this._charge !== null,
+        ].join();
+        if (key !== this._key) {
+            this._key = key;
+            this._area.queue_repaint();
+        }
     }
 
     _nextPhase() {
@@ -184,11 +228,37 @@ class TrioIndicator extends SystemIndicator {
         });
     }
 
-    _nextFrame() {
-        this._after('charge', FRAME_MS, () => {
+    // A Clutter timeline ticks with the screen's refresh. The effect itself follows
+    // the wall clock, so it lasts the same on any display.
+    _playCharging(loop) {
+        this._stopCharging();
+        if (!this._animate)
+            return;
+        const timeline = new Clutter.Timeline({actor: this._area, duration: PLAY_MS});
+        timeline.repeat_count = -1;
+        const start = GLib.get_monotonic_time();
+        const interval = loop ? LOOP_FRAME_MS : FRAME_MS;
+        let drawn = -interval;
+        timeline.connect('new-frame', () => {
+            const elapsed = (GLib.get_monotonic_time() - start) / 1000;
+            if (!loop && elapsed >= PLAY_MS) {
+                this._stopCharging();
+            } else if (elapsed - drawn < interval) {
+                return;
+            }
+            drawn = elapsed;
+            this._elapsed = elapsed;
             this._area.queue_repaint();
-            this._nextFrame();
         });
+        this._charge = timeline;
+        this._loop = loop;
+        this._elapsed = 0;
+        timeline.start();
+    }
+
+    _stopCharging() {
+        this._charge?.stop();
+        this._charge = null;
     }
 
     _scroll(event) {
@@ -224,10 +294,11 @@ class TrioIndicator extends SystemIndicator {
         const [width, height] = this._area.get_surface_size();
         const size = Math.min(width, height);
         const fg = this._area.get_theme_node().get_foreground_color();
-        const {battery, net, volume} = this._model;
+        const {net, volume} = this._model;
+        const battery = this._shownBattery;
         cr.translate((width - size) / 2, (height - size) / 2);
-        const effect = this._chargeStart === null ? null
-            : chargingFrame((GLib.get_monotonic_time() - this._chargeStart) / 1000, this._burst);
+        const effect = this._charge === null ? null
+            : chargingFrame(this._elapsed, !this._loop);
         drawIcon(cr, size, {
             battery: battery && {level: this._batteryLevel.value, charging: battery.charging, low: this._isLow(battery), effect},
             net: {
@@ -242,13 +313,15 @@ class TrioIndicator extends SystemIndicator {
                 alpha: this._overlay.value,
             },
             swap: this._settings.get_boolean('swap-gauges'),
+            reveal: this._reveal.value,
         }, {fg: [fg.red / 255, fg.green / 255, fg.blue / 255], ...this._parsedColors()});
         cr.$dispose();
     }
 
     destroy() {
         [...this._timers.keys()].forEach(name => this._cancel(name));
-        [this._batteryLevel, this._volumeLevel, this._overlay].forEach(a => a.remove_transition('value'));
+        this._stopCharging();
+        [this._batteryLevel, this._volumeLevel, this._overlay, this._reveal].forEach(a => a.remove_transition('value'));
         this._area.remove_all_transitions();
         this._settings.disconnectObject(this);
         St.Settings.get().disconnectObject(this);

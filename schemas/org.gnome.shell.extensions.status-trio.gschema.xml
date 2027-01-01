@@ -34,5 +34,13 @@
       <default>true</default>
       <summary>Show the battery of headphones when they connect</summary>
     </key>
+    <key name="rest-when-full" type="b">
+      <default>true</default>
+      <summary>When plugged in and full, show the volume on the outer ring</summary>
+    </key>
+    <key name="charging-loop" type="b">
+      <default>false</default>
+      <summary>Repeat the charging animation for as long as the battery charges</summary>
+    </key>
   </schema>
 </schemalist>

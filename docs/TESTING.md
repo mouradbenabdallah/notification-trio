@@ -8,6 +8,9 @@ Starts a private GNOME Shell with a mock UPower and NetworkManager (needs
 `python3-dbusmock`) and its own PulseAudio. It does not touch your session,
 settings or services.
 
+On GNOME 49 to 51 the same script runs inside a chroot of a newer Ubuntu. Set `GSK_RENDERER=cairo`
+there, or the preferences window is very slow without a GPU.
+
 ## By hand, on your machine
 
     # GNOME 49+ (needs mutter-devkit)

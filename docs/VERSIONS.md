@@ -2,7 +2,10 @@
 
 | Where | GNOME Shell | OS | Session |
 |---|---|---|---|
-| Development tests | 46.0 (gjs 1.80.2) | Ubuntu 24.04, headless | Wayland |
+| Automated tests | 46.0 | Ubuntu 24.04, headless | Wayland |
+| Automated tests | 49.0 | Ubuntu 25.10, headless | Wayland |
+| Automated tests | 50.1 | Ubuntu 26.04, headless | Wayland |
+| Automated tests | 51.0 | Ubuntu 26.10, headless | Wayland |
 | Real machine | **not recorded yet** | Fedora | |
 
 On the Fedora machine, run:

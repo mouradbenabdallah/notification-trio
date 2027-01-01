@@ -4,9 +4,11 @@ set -u
 SYS=$(dbus-daemon --session --fork --print-address=1 --print-pid=1)
 export DBUS_SYSTEM_BUS_ADDRESS=$(echo "$SYS" | head -1)
 PIDS=$(echo "$SYS" | tail -1)
+PY=/usr/bin/python3
+[ -x /usr/bin/python3.12 ] && PY=/usr/bin/python3.12
 start() { "$@" >> "$T/services.log" 2>&1 & PIDS="$PIDS $!"; }
-start /usr/bin/python3.12 -m dbusmock --system --template upower
-start /usr/bin/python3.12 -m dbusmock --system --template networkmanager
+start "$PY" -m dbusmock --system --template upower
+start "$PY" -m dbusmock --system --template networkmanager
 start pulseaudio -n --exit-idle-time=-1 -L module-native-protocol-unix -L "module-null-sink sink_name=test"
 sleep 2
 pactl set-default-sink test

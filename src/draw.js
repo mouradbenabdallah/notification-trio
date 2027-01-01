@@ -1,5 +1,6 @@
 // The icon, drawn with plain Cairo.
 // Outer ring: battery. Centre: network. Arc in the bottom gap: volume.
+// The battery and the volume can swap places.
 const RAD = Math.PI / 180;
 const DIM = 0.3;
 
@@ -82,61 +83,48 @@ function drawChargingEffect(cr, c, radius, width, level, {head, beat}, color) {
     }
 }
 
-function drawBattery(cr, s, battery, colors) {
-    const c = s / 2;
+function geometry(s) {
     const width = s * 0.1;
-    const radius = c - width / 2 - s * 0.03;
+    return {c: s / 2, width, radius: s / 2 - width / 2 - s * 0.03};
+}
+
+// What a gauge shows, wherever it is drawn.
+function batteryGauge(battery, colors) {
+    if (!battery)
+        return null;
     let color = colors.fg;
     if (battery.charging)
         color = colors.charging;
     else if (battery.low)
         color = colors.low;
-    const marker = battery.charging || battery.low;
-
-    cr.setLineWidth(width);
-    source(cr, colors.fg, DIM);
-    ringArc(cr, c, radius, marker, 0, 1);
-    source(cr, color);
-    ringArc(cr, c, radius, marker, 0, battery.level);
-
-    const effect = battery.charging ? battery.effect : null;
-    if (effect)
-        drawChargingEffect(cr, c, radius, width, battery.level, effect, color);
-
-    if (battery.charging) {
-        // The bolt swells as the highlight passes under the gap.
-        const position = effect ? effect.head * battery.level : 0;
-        const near = effect && effect.beat === null ? Math.max(1 - Math.abs(position - 0.5) / 0.15, 0) : 0;
-        cr.save();
-        cr.translate(c, s * 0.155);
-        cr.scale(1 + 0.2 * near, 1 + 0.2 * near);
-        cr.translate(-c, -s * 0.155);
-        source(cr, color.map(v => v + (1 - v) * 0.65 * near));
-        cr.moveTo(s * 0.56, 0);
-        cr.lineTo(s * 0.40, s * 0.17);
-        cr.lineTo(s * 0.49, s * 0.17);
-        cr.lineTo(s * 0.44, s * 0.31);
-        cr.lineTo(s * 0.61, s * 0.12);
-        cr.lineTo(s * 0.51, s * 0.12);
-        cr.closePath();
-        cr.fill();
-        cr.restore();
-    } else if (battery.low) {
-        // A shape as well as a colour, so colour is not the only signal.
-        source(cr, color);
-        cr.setLineWidth(width);
-        line(cr, c, s * 0.05, c, s * 0.12);
-        cr.rectangle(c - width / 2, s * 0.21, width, width);
-        cr.fill();
-    }
+    return {level: battery.level, color, effect: battery.charging ? battery.effect : null};
 }
 
-function drawVolume(cr, s, volume, colors) {
-    const c = s / 2;
-    const width = s * 0.1;
-    const radius = c - width / 2 - s * 0.03;
+function volumeGauge(volume, colors) {
+    return volume && {level: Math.min(volume.level, 1), color: colors.fg, muted: volume.muted};
+}
+
+function drawRing(cr, s, gauge, marker, colors) {
+    const {c, width, radius} = geometry(s);
     cr.setLineWidth(width);
-    if (volume.muted) {
+    // A muted volume on the ring is a dashed, empty ring.
+    if (gauge.muted)
+        cr.setDash([width * 0.2, width * 2.2], 0);
+    source(cr, colors.fg, gauge.muted ? 0.6 : DIM);
+    ringArc(cr, c, radius, marker, 0, 1);
+    cr.setDash([], 0);
+    if (gauge.muted)
+        return;
+    source(cr, gauge.color);
+    ringArc(cr, c, radius, marker, 0, gauge.level);
+    if (gauge.effect)
+        drawChargingEffect(cr, c, radius, width, gauge.level, gauge.effect, gauge.color);
+}
+
+function drawBottom(cr, s, gauge, colors) {
+    const {c, width, radius} = geometry(s);
+    cr.setLineWidth(width);
+    if (gauge.muted) {
         source(cr, colors.fg);
         const y = c + radius - s * 0.06;
         const d = s * 0.08;
@@ -146,10 +134,49 @@ function drawVolume(cr, s, volume, colors) {
     }
     source(cr, colors.fg, DIM);
     arc(cr, c, c, radius, 65, 115);
-    source(cr, colors.fg);
-    const level = Math.min(volume.level, 1);
-    if (level > 0)
-        arc(cr, c, c, radius, 115 - 50 * level, 115);
+    source(cr, gauge.color);
+    if (gauge.level > 0)
+        arc(cr, c, c, radius, 115 - 50 * gauge.level, 115);
+}
+
+// The bolt or "!" at the top. A shape, so colour is not the only signal.
+function drawMarker(cr, s, battery, ringLevel, colors) {
+    const {c, width} = geometry(s);
+    const color = battery.charging ? colors.charging : colors.low;
+    if (!battery.charging) {
+        source(cr, color);
+        cr.setLineWidth(width);
+        line(cr, c, s * 0.05, c, s * 0.12);
+        cr.rectangle(c - width / 2, s * 0.21, width, width);
+        cr.fill();
+        return;
+    }
+    // The bolt swells as the highlight passes under the gap.
+    const effect = ringLevel === null ? null : battery.effect;
+    const near = effect && effect.beat === null
+        ? Math.max(1 - Math.abs(effect.head * ringLevel - 0.5) / 0.15, 0) : 0;
+    cr.save();
+    cr.translate(c, s * 0.155);
+    cr.scale(1 + 0.2 * near, 1 + 0.2 * near);
+    cr.translate(-c, -s * 0.155);
+    source(cr, color.map(v => v + (1 - v) * 0.65 * near));
+    cr.moveTo(s * 0.56, 0);
+    cr.lineTo(s * 0.40, s * 0.17);
+    cr.lineTo(s * 0.49, s * 0.17);
+    cr.lineTo(s * 0.44, s * 0.31);
+    cr.lineTo(s * 0.61, s * 0.12);
+    cr.lineTo(s * 0.51, s * 0.12);
+    cr.closePath();
+    cr.fill();
+    cr.restore();
+}
+
+function drawHeadphones(cr, s, alpha, colors) {
+    source(cr, colors.fg, alpha);
+    cr.setLineWidth(s * 0.05);
+    arc(cr, s / 2, s * 0.36, s * 0.13, 180, 360);
+    line(cr, s * 0.37, s * 0.36, s * 0.37, s * 0.42);
+    line(cr, s * 0.63, s * 0.36, s * 0.63, s * 0.42);
 }
 
 function drawWifi(cr, x, y, unit, net, colors) {
@@ -196,12 +223,14 @@ function drawNetwork(cr, s, net, big, colors) {
     }
 }
 
-function drawNumber(cr, s, text, alpha, colors) {
-    const size = s * (text.length > 2 ? 0.34 : 0.42);
+function drawNumber(cr, s, {text, alpha, glyph}, colors) {
+    const size = s * (text.length > 2 || glyph ? 0.32 : 0.42);
+    if (glyph === 'headphones')
+        drawHeadphones(cr, s, alpha, colors);
     source(cr, colors.fg, alpha);
     cr.selectFontFace('Cantarell', 0, 1);
     cr.setFontSize(size);
-    cr.moveTo(s / 2 - text.length * size * 0.29, s / 2 + size * 0.36);
+    cr.moveTo(s / 2 - text.length * size * 0.29, s / 2 + size * (glyph ? 0.85 : 0.36));
     cr.showText(text);
     cr.newPath();
 }
@@ -210,24 +239,33 @@ function drawNumber(cr, s, text, alpha, colors) {
  * @param cr - a Cairo context, origin at the top left of an s by s square
  * @param model - {battery: {level, charging, low, effect}|null,
  *     net: {kind, level, phase, limited}, volume: {level, muted}|null,
- *     overlay: {text, alpha}|undefined}
+ *     overlay: {text, alpha, glyph}|undefined, swap: boolean}
  * @param colors - {fg, low, charging} as [r, g, b] in 0..1
  */
 export function drawIcon(cr, s, model, colors) {
-    const {battery, net, volume, overlay} = model;
+    const {battery, net, volume, overlay, swap} = model;
     cr.setLineCap(1); // round
     cr.setLineJoin(1);
-    if (battery)
-        drawBattery(cr, s, battery, colors);
-    if (volume)
-        drawVolume(cr, s, volume, colors);
+    const gauges = [batteryGauge(battery, colors), volumeGauge(volume, colors)];
+    const [ring, bottom] = swap ? gauges.reverse() : gauges;
+    const marker = Boolean(battery && (battery.charging || battery.low));
+    if (ring)
+        drawRing(cr, s, ring, marker, colors);
+    if (bottom)
+        drawBottom(cr, s, bottom, colors);
+    if (marker)
+        drawMarker(cr, s, battery, swap ? null : battery.level, colors);
     const mix = overlay?.alpha ?? 0;
+    if (mix <= 0) {
+        // The common case: no off-screen buffer.
+        drawNetwork(cr, s, net, !ring, colors);
+        return;
+    }
     if (mix < 1) {
         cr.pushGroup();
-        drawNetwork(cr, s, net, !battery, colors);
+        drawNetwork(cr, s, net, !ring, colors);
         cr.popGroupToSource();
         cr.paintWithAlpha(1 - mix);
     }
-    if (mix > 0)
-        drawNumber(cr, s, overlay.text, mix, colors);
+    drawNumber(cr, s, overlay, colors);
 }

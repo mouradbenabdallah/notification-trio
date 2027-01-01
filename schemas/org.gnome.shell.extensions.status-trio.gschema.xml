@@ -17,5 +17,22 @@
       <default>'#59d973'</default>
       <summary>Colour while charging</summary>
     </key>
+    <key name="swap-gauges" type="b">
+      <default>false</default>
+      <summary>Show the volume on the outer ring and the battery below</summary>
+    </key>
+    <key name="low-level" type="i">
+      <range min="5" max="50"/>
+      <default>20</default>
+      <summary>Battery percentage below which the battery is low</summary>
+    </key>
+    <key name="details" type="b">
+      <default>true</default>
+      <summary>Show details in Quick Settings</summary>
+    </key>
+    <key name="headphones" type="b">
+      <default>true</default>
+      <summary>Show the battery of headphones when they connect</summary>
+    </key>
   </schema>
 </schemalist>

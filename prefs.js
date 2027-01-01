@@ -3,7 +3,7 @@ import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
-import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 function switchRow(settings, key, title) {
     const row = new Adw.SwitchRow({title});
@@ -35,10 +35,17 @@ export default class StatusTrioPreferences extends ExtensionPreferences {
         const settings = this.getSettings();
         const page = new Adw.PreferencesPage();
         const group = new Adw.PreferencesGroup();
-        group.add(switchRow(settings, 'animations', 'Animations'));
-        group.add(switchRow(settings, 'show-percentage', 'Show battery percentage'));
-        group.add(colorRow(settings, 'low-color', 'Low battery colour'));
-        group.add(colorRow(settings, 'charging-color', 'Charging colour'));
+        group.add(switchRow(settings, 'animations', _('Animations')));
+        group.add(switchRow(settings, 'show-percentage', _('Show battery percentage')));
+        group.add(switchRow(settings, 'swap-gauges', _('Show volume on the outer ring')));
+        group.add(switchRow(settings, 'details', _('Details in Quick Settings')));
+        group.add(switchRow(settings, 'headphones', _('Show headphone battery when they connect')));
+        const level = Adw.SpinRow.new_with_range(5, 50, 5);
+        level.title = _('Low battery level (%)');
+        settings.bind('low-level', level, 'value', Gio.SettingsBindFlags.DEFAULT);
+        group.add(level);
+        group.add(colorRow(settings, 'low-color', _('Low battery colour')));
+        group.add(colorRow(settings, 'charging-color', _('Charging colour')));
         page.add(group);
         window.add(page);
     }

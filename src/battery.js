@@ -34,7 +34,8 @@ export class Battery {
     _sync() {
         const state = this._get('State');
         this.value = this._proxy.g_name_owner && this._get('IsPresent')
-            ? {percent: this._get('Percentage') ?? 0, charging: state === CHARGING, full: state === FULL}
+            ? {percent: this._get('Percentage') ?? 0, charging: state === CHARGING, full: state === FULL,
+                seconds: this._get(state === CHARGING ? 'TimeToFull' : 'TimeToEmpty') ?? 0}
             : null;
         this._onChange();
     }

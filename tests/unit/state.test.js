@@ -1,7 +1,7 @@
 // gjs -m tests/unit/state.test.js
 import System from 'system';
 import {chargingFrame, BURST_MS, CYCLE_MS, BEAT_MS} from '../../src/charging.js';
-import {describe, isLow, wifiLevel} from '../../src/state.js';
+import {describe, detailLines, formatDuration, isLow, wifiLevel} from '../../src/state.js';
 
 let failed = 0;
 function equal(name, actual, expected) {
@@ -24,7 +24,7 @@ equal('sentence', describe({
     battery: battery(12),
     net: {kind: 'wifi', strength: 80, name: 'Home', limited: true},
     volume: {level: 0.4, muted: false},
-}), 'battery 12 percent, low; Wi-Fi Home, signal good, no internet; volume 40 percent');
+}), 'battery 12 percent, low; Wi-Fi Home, good signal, no internet; volume 40 percent');
 equal('nothing', describe({battery: null, net: {kind: 'off'}, volume: null}),
     'no battery; Wi-Fi off; no audio output');
 
@@ -34,6 +34,16 @@ equal('no beat while travelling', chargingFrame(100).beat, null);
 equal('beat at the end', chargingFrame(CYCLE_MS - BEAT_MS / 2).beat, 0.5);
 equal('burst is quicker', chargingFrame(BURST_MS - BEAT_MS, true).head, 1);
 equal('steady after burst', chargingFrame(BURST_MS, true).head, 0);
+
+equal('custom low level', isLow(battery(25), 30), true);
+equal('duration', formatDuration(5400), '1 h 30 min');
+equal('short duration', formatDuration(600), '10 min');
+equal('whole hours', formatDuration(7200), '2 h');
+equal('details', detailLines({
+    battery: battery(40, {seconds: 3600}),
+    net: {kind: 'wifi', name: 'Home'},
+    headphones: [{name: 'Buds', percent: 80}],
+}).join(' | '), 'Battery 40% · 1 h left | Wi-Fi: Home | Buds: 80%');
 
 print(failed ? `${failed} failed` : 'all unit tests passed');
 System.exit(failed ? 1 : 0);

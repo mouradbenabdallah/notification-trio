@@ -18,13 +18,23 @@ check "battery 75%" "$TRIO.accessible_name.includes('battery 75 percent')"
 # 3.2 network: Wi-Fi
 NM=org.freedesktop.NetworkManager
 NMO=/org/freedesktop/NetworkManager
-mock $NM $NMO org.freedesktop.DBus.Mock.AddWiFiDevice wifi0 wlan0 30
+mock $NM $NMO org.freedesktop.DBus.Mock.AddWiFiDevice wifi0 wlan0 100
 mock $NM $NMO org.freedesktop.DBus.Mock.AddAccessPoint $NMO/Devices/wifi0 ap0 Home 00:11:22:33:44:55 2 2425 54000 80 256
 mock $NM $NMO org.freedesktop.DBus.Mock.AddWiFiConnection $NMO/Devices/wifi0 c0 Home wpa-psk
 mock $NM $NMO org.freedesktop.DBus.Mock.AddActiveConnection "['$NMO/Devices/wifi0']" $NMO/Settings/c0 $NMO/AccessPoint/ap0 a0 2
+# The mock lacks ActiveAccessPoint, which real NetworkManager always has. libnm only
+# notices it through a change signal, so add it empty and then set it.
+mock $NM $NMO/Devices/wifi0 org.freedesktop.DBus.Mock.AddProperty $NM.Device.Wireless ActiveAccessPoint "<objectpath '/'>"
+mock $NM $NMO/Devices/wifi0 org.freedesktop.DBus.Mock.UpdateProperties $NM.Device.Wireless "{'ActiveAccessPoint': <objectpath '$NMO/AccessPoint/ap0'>}"
+# reload: a fresh libnm client reads the properties the mock never signalled
+ev "Main.extensionManager.disableExtension('$UUID'); true" >/dev/null; sleep 1
+ev "Main.extensionManager.enableExtension('$UUID'); true" >/dev/null
 sleep 2
 echo "     $(ev "$TRIO.accessible_name")"
 check "Wi-Fi shown" "$TRIO.accessible_name.includes('Wi-Fi')"
+check "signal strength read" "$TRIO.accessible_name.includes('good signal')"
+mock $NM $NMO/AccessPoint/ap0 org.freedesktop.DBus.Mock.UpdateProperties $NM.AccessPoint "{'Strength': <byte 20>}"; sleep 1
+check "signal strength follows changes" "$TRIO.accessible_name.includes('weak signal')"
 
 # 3.3 volume
 sleep 1
@@ -111,6 +121,33 @@ bat "{'State': <uint32 1>, 'IsPresent': <true>}"
 a=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat); sleep 10; b=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat)
 echo "     shell CPU ticks in 10 s while charging: $((b - a))"
 bat "{'State': <uint32 2>, 'IsPresent': <false>}"
+
+# click-menu details, headphones, swapped gauges
+DETAILS="$EXT.stateObj._details._label.text"
+bat "{'State': <uint32 2>, 'IsPresent': <true>, 'Percentage': <40.0>, 'TimeToEmpty': <int64 3600>}"
+echo "     $(ev "$DETAILS")"
+check "details show battery and time" "$DETAILS.includes('Battery 40%') && $DETAILS.includes('1 h left')"
+HP=$OBJ/devices/buds
+mock org.freedesktop.UPower $OBJ org.freedesktop.DBus.Mock.AddObject $HP org.freedesktop.UPower.Device "{'Type': <uint32 17>, 'Percentage': <80.0>, 'Model': <'Buds'>}" "@a(ssss) []"
+mock org.freedesktop.UPower $OBJ org.freedesktop.DBus.Mock.EmitSignal org.freedesktop.UPower DeviceAdded o "[<objectpath '$HP'>]"
+sleep 0.6
+check "headphones announced in the icon" "$TRIO._overlayOverride?.glyph === 'headphones'"
+check "headphones in details" "$DETAILS.includes('Buds: 80%')"
+mock org.freedesktop.UPower $OBJ org.freedesktop.DBus.Mock.EmitSignal org.freedesktop.UPower DeviceRemoved o "[<objectpath '$HP'>]"; sleep 1
+check "headphones removed from details" "!$DETAILS.includes('Buds')"
+
+setting() { ev "$EXT.stateObj.getSettings().$1; true" >/dev/null; sleep 1; }
+setting "set_int('low-level', 45)"
+check "custom low level" "$TRIO.accessible_name.includes('40 percent, low')"
+setting "set_boolean('swap-gauges', true)"
+sleep 1; shot 1080 0 200 32 "$T/swapped.png"
+check "swapped layout still active" "$EXT.state === 1 && $TRIO._settings.get_boolean('swap-gauges')"
+setting "reset('swap-gauges')"; setting "reset('low-level')"
+setting "set_boolean('details', false)"
+check "details can be turned off" "!$EXT.stateObj._details._item.visible"
+setting "reset('details')"
+ev "$QS.menu.open(0); true" >/dev/null; sleep 2; shot 0 0 1280 800 "$T/menu.png"; ev "$QS.menu.close(0); true" >/dev/null
+bat "{'IsPresent': <false>}"
 
 # preferences window opens
 ev "Main.extensionManager.openExtensionPrefs('$UUID', '', {}); true" >/dev/null; sleep 4

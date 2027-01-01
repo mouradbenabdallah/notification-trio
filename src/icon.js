@@ -20,8 +20,11 @@ function parseColor(text) {
 
 export const TrioIndicator = GObject.registerClass(
 class TrioIndicator extends SystemIndicator {
-    constructor(settings, onScroll) {
+    constructor(settings, onScroll, translate) {
         super();
+        this._t = translate;
+        this._colors = null;
+        this._overlayOverride = null;
         this._settings = settings;
         this._onScroll = onScroll;
         this._model = {battery: null, net: {kind: 'unavailable'}, volume: null};
@@ -53,7 +56,10 @@ class TrioIndicator extends SystemIndicator {
         this._overlay = adjustment(1);
 
         this.connect('scroll-event', (_actor, event) => this._scroll(event));
-        this._settings.connectObject('changed', () => this._refresh(), this);
+        this._settings.connectObject('changed', () => {
+            this._colors = null;
+            this._refresh();
+        }, this);
         St.Settings.get().connectObject('notify::enable-animations', () => this._refresh(), this);
 
         this.visible = true;
@@ -113,19 +119,34 @@ class TrioIndicator extends SystemIndicator {
             this._burst = true;
             this._pulse();
         }
-        else if (isLow(battery) && old.battery && !isLow(old.battery))
+        else if (this._isLow(battery) && old.battery && !this._isLow(old.battery))
             this._pulse();
 
         const changed = volume && old.volume &&
             (volume.level !== old.volume.level || volume.muted !== old.volume.muted);
         if (volumeByUser && changed && !volume.muted && this._animate) {
-            this._glide(this._overlay, 1, 150);
-            this._after('overlay', OVERLAY_MS, () => this._glide(this._overlay, 0));
+            this._showOverlay(null);
         } else if (volume?.muted) {
             this._cancel('overlay');
             this._glide(this._overlay, 0, 0);
         }
         this._refresh();
+    }
+
+    _isLow(battery) {
+        return isLow(battery, this._settings.get_int('low-level'));
+    }
+
+    // Shows a number in the centre for a moment; null means the volume.
+    _showOverlay(override) {
+        this._overlayOverride = override;
+        this._glide(this._overlay, 1, 150);
+        this._after('overlay', OVERLAY_MS, () => this._glide(this._overlay, 0));
+        this._area.queue_repaint();
+    }
+
+    announceHeadphones(percent) {
+        this._showOverlay({text: `${Math.round(percent)}`, glyph: 'headphones'});
     }
 
     _refresh() {
@@ -151,7 +172,7 @@ class TrioIndicator extends SystemIndicator {
         }
         this._label.visible = battery !== null && this._settings.get_boolean('show-percentage');
         this._label.text = battery ? `${Math.round(battery.percent)}%` : '';
-        this.accessible_name = describe(this._model);
+        this.accessible_name = describe(this._model, this._settings.get_int('low-level'), this._t);
         this._area.queue_repaint();
     }
 
@@ -190,6 +211,14 @@ class TrioIndicator extends SystemIndicator {
         return Clutter.EVENT_STOP;
     }
 
+    _parsedColors() {
+        this._colors ??= {
+            low: parseColor(this._settings.get_string('low-color')),
+            charging: parseColor(this._settings.get_string('charging-color')),
+        };
+        return this._colors;
+    }
+
     _repaint() {
         const cr = this._area.get_context();
         const [width, height] = this._area.get_surface_size();
@@ -200,7 +229,7 @@ class TrioIndicator extends SystemIndicator {
         const effect = this._chargeStart === null ? null
             : chargingFrame((GLib.get_monotonic_time() - this._chargeStart) / 1000, this._burst);
         drawIcon(cr, size, {
-            battery: battery && {level: this._batteryLevel.value, charging: battery.charging, low: isLow(battery), effect},
+            battery: battery && {level: this._batteryLevel.value, charging: battery.charging, low: this._isLow(battery), effect},
             net: {
                 kind: net.kind,
                 level: net.kind === 'wifi' ? wifiLevel(net.strength) : 0,
@@ -208,12 +237,12 @@ class TrioIndicator extends SystemIndicator {
                 limited: net.limited ?? false,
             },
             volume: volume && {level: this._volumeLevel.value, muted: volume.muted},
-            overlay: {text: `${Math.round((volume?.level ?? 0) * 100)}`, alpha: this._overlay.value},
-        }, {
-            fg: [fg.red / 255, fg.green / 255, fg.blue / 255],
-            low: parseColor(this._settings.get_string('low-color')),
-            charging: parseColor(this._settings.get_string('charging-color')),
-        });
+            overlay: {
+                ...this._overlayOverride ?? {text: `${Math.round((volume?.level ?? 0) * 100)}`},
+                alpha: this._overlay.value,
+            },
+            swap: this._settings.get_boolean('swap-gauges'),
+        }, {fg: [fg.red / 255, fg.green / 255, fg.blue / 255], ...this._parsedColors()});
         cr.$dispose();
     }
 

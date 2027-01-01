@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.status-trio" path="/org/gnome/shell/extensions/status-trio/">
+    <key name="animations" type="b">
+      <default>true</default>
+      <summary>Animate changes</summary>
+    </key>
+    <key name="show-percentage" type="b">
+      <default>false</default>
+      <summary>Show the battery percentage next to the icon</summary>
+    </key>
+    <key name="low-color" type="s">
+      <default>'#ff5a4d'</default>
+      <summary>Colour of a low battery</summary>
+    </key>
+    <key name="charging-color" type="s">
+      <default>'#59d973'</default>
+      <summary>Colour while charging</summary>
+    </key>
+  </schema>
+</schemalist>

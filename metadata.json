@@ -4,5 +4,6 @@
   "description": "One top-bar icon for Wi-Fi, battery and volume.",
   "shell-version": ["46"],
   "url": "https://github.com/mouradbenabdallah/notification-trio",
+  "settings-schema": "org.gnome.shell.extensions.status-trio",
   "version-name": "0.1.0"
 }

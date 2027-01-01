@@ -5,13 +5,10 @@ SYS=$(dbus-daemon --session --fork --print-address=1 --print-pid=1)
 export DBUS_SYSTEM_BUS_ADDRESS=$(echo "$SYS" | head -1)
 PIDS=$(echo "$SYS" | tail -1)
 start() { "$@" >> "$T/services.log" 2>&1 & PIDS="$PIDS $!"; }
-start /usr/bin/python3 -m dbusmock --system --template upower
-start /usr/bin/python3 -m dbusmock --system --template networkmanager
-start pipewire
-start wireplumber
-start pipewire-pulse
-sleep 3
-pactl load-module module-null-sink sink_name=test sink_properties=device.description=Test >/dev/null
+start /usr/bin/python3.12 -m dbusmock --system --template upower
+start /usr/bin/python3.12 -m dbusmock --system --template networkmanager
+start pulseaudio -n --exit-idle-time=-1 -L module-native-protocol-unix -L "module-null-sink sink_name=test"
+sleep 2
 pactl set-default-sink test
 
 gsettings set org.gnome.shell disable-user-extensions false

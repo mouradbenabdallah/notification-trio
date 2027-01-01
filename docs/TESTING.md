@@ -5,7 +5,7 @@
     tests/shell/run.sh [scenario.sh]
 
 Starts a private GNOME Shell with a mock UPower and NetworkManager (needs
-`python3-dbusmock`) and its own PipeWire. It does not touch your session,
+`python3-dbusmock`) and its own PulseAudio. It does not touch your session,
 settings or services.
 
 ## By hand, on your machine

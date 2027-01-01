@@ -21,7 +21,9 @@ It is written for Ubuntu 24.04. See [docs/TESTING.md](docs/TESTING.md).
 | `src/icon.js` | The panel widget, animations and scroll |
 | `src/draw.js` | The drawing, in plain Cairo |
 | `src/charging.js`, `state.js` | Pure logic with unit tests |
+| `src/headphones.js`, `menu.js` | Headphone battery and the Quick Settings details |
 | `prefs.js`, `schemas/` | Preferences |
+| `po/` | Translations |
 | `tools/` | Packaging, sketches, previews and README art |
 
 ## Rules

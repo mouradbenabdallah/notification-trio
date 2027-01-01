@@ -1,0 +1,18 @@
+# Push a tag such as v0.1.0 to publish the zip as a GitHub release.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gnome-shell gettext gjs
+      - run: gjs -m tests/unit/state.test.js
+      - run: tools/pack.sh
+      - run: gh release create "$GITHUB_REF_NAME" *.shell-extension.zip --title "Status Trio $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -7,7 +7,7 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 
 [![Lint and tests](https://github.com/mouradbenabdallah/notification-trio/actions/workflows/lint.yml/badge.svg)](https://github.com/mouradbenabdallah/notification-trio/actions/workflows/lint.yml)
 [![License](https://img.shields.io/github/license/mouradbenabdallah/notification-trio?color=0a7d3b)](LICENSE)
-[![GNOME Shell](https://img.shields.io/badge/GNOME_Shell-46-4a86cf?logo=gnome&logoColor=white)](#install)
+[![GNOME Shell](https://img.shields.io/badge/GNOME_Shell-46_%7C_49--51-4a86cf?logo=gnome&logoColor=white)](#install)
 ![Status](https://img.shields.io/badge/status-in%20development-orange)
 [![Stars](https://img.shields.io/github/stars/mouradbenabdallah/notification-trio?style=flat&color=8957e5)](https://github.com/mouradbenabdallah/notification-trio/stargazers)
 
@@ -16,10 +16,18 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 </div>
 
 > [!IMPORTANT]
-> Early development: nothing is released yet. It has been tested only on GNOME Shell 46, in a
-> headless test shell on Ubuntu 24.04, and **not yet on Fedora or on real hardware**.
+> Early development: nothing is released yet. The automated tests pass on GNOME Shell 46, 49, 50 and 51,
+> in a headless test shell on Ubuntu with simulated battery and network. It has **not yet been tried on
+> Fedora or on real hardware**.
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
+
+## See it move
+
+<div align="center">
+<img src="docs/demo.gif" width="192" alt="The icon in the top bar while the charger is plugged in, the volume changes and the battery gets low.">
+<br><sub>The real icon, enlarged, recorded in a headless GNOME Shell with a simulated battery</sub>
+</div>
 
 ## One icon, all the states
 
@@ -41,8 +49,16 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 - **Safe to remove:** disabling it brings GNOME's icons back
 - **Privacy first:** microphone, camera, screen sharing, location and VPN icons stay visible
 - **Accessible:** a spoken description, and low battery is never shown by colour alone
+- **Details in Quick Settings:** battery percentage, time remaining, Wi-Fi name
+- **Headphones:** their battery appears in the icon when they connect
+- **Your layout:** swap battery and volume, and choose when the battery counts as low
+- **English, French and Arabic**
 - **Preferences:** animations, battery percentage, colours
 - **Respects GNOME's setting** to turn animations off
+
+<div align="center">
+<img src="docs/quick-settings.png" width="414" alt="Quick Settings with a line reading Battery 40%, 1 h left.">
+</div>
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
 
@@ -103,7 +119,7 @@ touching your own session and which file does what. Good first contributions:
 
 - Try it on your Fedora or GNOME version and report what happens
 - Check it with a screen reader or high contrast
-- Translate the preferences
+- Check the French and Arabic translations in `po/`
 
 Please follow the [code of conduct](CODE_OF_CONDUCT.md) and report security problems
 [privately](SECURITY.md).

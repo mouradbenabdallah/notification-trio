@@ -10,5 +10,6 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint
-      - run: sudo apt-get update && sudo apt-get install -y gjs
+      - run: sudo apt-get update && sudo apt-get install -y gjs gettext
       - run: gjs -m tests/unit/state.test.js
+      - run: for po in po/*.po; do msgfmt --check -o /dev/null "$po"; done

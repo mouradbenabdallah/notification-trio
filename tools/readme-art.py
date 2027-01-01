@@ -115,7 +115,7 @@ def banner():
 <text x="56" y="128" font-size="72" font-weight="800" fill="#fff">Status Trio</text>
 <text x="56" y="194" font-size="31" font-weight="700" fill="url(#t)">Wi-Fi. Battery. Volume. One icon.</text>
 <text x="56" y="232" font-size="19" fill="#c9d1d9">An animated top-bar extension for GNOME, free and open source.</text>
-{pill(56, 168, '#4a86cf', 'GNOME Shell 46')}{pill(236, 76, '#f1c40f', 'GJS')}{pill(324, 76, '#2da44e', 'MIT')}
+{pill(56, 168, '#4a86cf', 'GNOME 46 · 49–51')}{pill(236, 76, '#f1c40f', 'GJS')}{pill(324, 76, '#2da44e', 'MIT')}
 <rect x="690" y="34" width="454" height="56" rx="14" fill="#000" fill-opacity=".65" stroke="#30363d"/>
 <text x="714" y="68" font-size="17" font-weight="600" fill="#fff">12:00</text>
 <g class="three" transform="translate(0 0)"><g transform="translate(990 62)">{three}</g></g>

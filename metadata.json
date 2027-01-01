@@ -2,8 +2,9 @@
   "uuid": "status-trio@mouradbenabdallah",
   "name": "Status Trio",
   "description": "One top-bar icon for Wi-Fi, battery and volume.",
-  "shell-version": ["46"],
+  "shell-version": ["46", "49", "50", "51"],
   "url": "https://github.com/mouradbenabdallah/notification-trio",
+  "gettext-domain": "status-trio@mouradbenabdallah",
   "settings-schema": "org.gnome.shell.extensions.status-trio",
   "version-name": "0.1.0"
 }

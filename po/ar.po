@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ar\n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+msgid "no battery"
+msgstr "لا توجد بطارية"
+
+msgid "battery %s percent"
+msgstr "البطارية %s بالمئة"
+
+msgid "charging"
+msgstr "قيد الشحن"
+
+msgid "full"
+msgstr "ممتلئة"
+
+msgid "low"
+msgstr "منخفضة"
+
+msgid "no internet"
+msgstr "لا يوجد إنترنت"
+
+msgid "weak signal"
+msgstr "إشارة ضعيفة"
+
+msgid "fair signal"
+msgstr "إشارة متوسطة"
+
+msgid "good signal"
+msgstr "إشارة جيدة"
+
+msgid "wired network"
+msgstr "شبكة سلكية"
+
+msgid "network connecting"
+msgstr "جارٍ الاتصال بالشبكة"
+
+msgid "Wi-Fi off"
+msgstr "الواي فاي متوقف"
+
+msgid "disconnected"
+msgstr "غير متصل"
+
+msgid "network unavailable"
+msgstr "الشبكة غير متاحة"
+
+msgid "no audio output"
+msgstr "لا يوجد مخرج صوت"
+
+msgid "sound muted"
+msgstr "الصوت مكتوم"
+
+msgid "volume %s percent"
+msgstr "مستوى الصوت %s بالمئة"
+
+msgid "Battery %s%"
+msgstr "البطارية %s%"
+
+msgid "fully charged"
+msgstr "مشحونة بالكامل"
+
+msgid "%s until full"
+msgstr "%s حتى الاكتمال"
+
+msgid "%s left"
+msgstr "بقي %s"
+
+msgid "%s h"
+msgstr "%s س"
+
+msgid "%s min"
+msgstr "%s د"
+
+msgid "Wi-Fi: %s"
+msgstr "الواي فاي: %s"
+
+msgid "Animations"
+msgstr "الحركات"
+
+msgid "Show battery percentage"
+msgstr "إظهار نسبة البطارية"
+
+msgid "Show volume on the outer ring"
+msgstr "إظهار مستوى الصوت على الحلقة الخارجية"
+
+msgid "Details in Quick Settings"
+msgstr "التفاصيل في الإعدادات السريعة"
+
+msgid "Show headphone battery when they connect"
+msgstr "إظهار بطارية السماعات عند توصيلها"
+
+msgid "Low battery level (%)"
+msgstr "حد البطارية المنخفضة (%)"
+
+msgid "Low battery colour"
+msgstr "لون البطارية المنخفضة"
+
+msgid "Charging colour"
+msgstr "لون الشحن"

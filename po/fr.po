@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "no battery"
+msgstr "pas de batterie"
+
+msgid "battery %s percent"
+msgstr "batterie à %s pour cent"
+
+msgid "charging"
+msgstr "en charge"
+
+msgid "full"
+msgstr "pleine"
+
+msgid "low"
+msgstr "faible"
+
+msgid "no internet"
+msgstr "pas d’internet"
+
+msgid "weak signal"
+msgstr "signal faible"
+
+msgid "fair signal"
+msgstr "signal moyen"
+
+msgid "good signal"
+msgstr "bon signal"
+
+msgid "wired network"
+msgstr "réseau filaire"
+
+msgid "network connecting"
+msgstr "connexion au réseau"
+
+msgid "Wi-Fi off"
+msgstr "Wi-Fi désactivé"
+
+msgid "disconnected"
+msgstr "déconnecté"
+
+msgid "network unavailable"
+msgstr "réseau indisponible"
+
+msgid "no audio output"
+msgstr "aucune sortie audio"
+
+msgid "sound muted"
+msgstr "son coupé"
+
+msgid "volume %s percent"
+msgstr "volume à %s pour cent"
+
+msgid "Battery %s%"
+msgstr "Batterie %s %"
+
+msgid "fully charged"
+msgstr "complètement chargée"
+
+msgid "%s until full"
+msgstr "%s avant la charge complète"
+
+msgid "%s left"
+msgstr "%s restantes"
+
+msgid "%s h"
+msgstr "%s h"
+
+msgid "%s min"
+msgstr "%s min"
+
+msgid "Wi-Fi: %s"
+msgstr "Wi-Fi : %s"
+
+msgid "Animations"
+msgstr "Animations"
+
+msgid "Show battery percentage"
+msgstr "Afficher le pourcentage de la batterie"
+
+msgid "Show volume on the outer ring"
+msgstr "Afficher le volume sur l’anneau extérieur"
+
+msgid "Details in Quick Settings"
+msgstr "Détails dans les réglages rapides"
+
+msgid "Show headphone battery when they connect"
+msgstr "Afficher la batterie du casque à la connexion"
+
+msgid "Low battery level (%)"
+msgstr "Seuil de batterie faible (%)"
+
+msgid "Low battery colour"
+msgstr "Couleur de batterie faible"
+
+msgid "Charging colour"
+msgstr "Couleur de charge"

@@ -35,22 +35,24 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 
 | Part of the icon | Shows |
 | :--- | :--- |
-| **Outer ring** | Battery level: green while charging, red with a `!` when low. **Volume** on a desktop PC, or when plugged in and full |
+| **Outer ring** | Battery level: green when plugged in, red when low. **Volume** on a desktop PC |
 | **Centre** | Wi-Fi strength, Ethernet, connecting, off, disconnected, no internet |
-| **Bottom arc** | Volume, while the ring shows the battery. A cross when muted |
+| **Top** | The percentage, a bolt while charging, a plug when plugged in |
+| **Bottom dots** | Volume, while the ring shows the battery. A cross when muted |
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
 
 ## Features
 
-- **Made for PCs:** a desktop, or a full laptop on its charger, gets the volume on the big ring
+- **Made for PCs:** a desktop gets the volume on the big ring; a plugged-in laptop can too
 - **Live** battery, network and volume
 - **Mouse:** scroll to change the volume, middle-click to mute, click for Quick Settings
 - **Marks on the icon:** computer running hot, microphone muted, Do Not Disturb, updates waiting
 - **In Quick Settings:** battery and time left, Wi-Fi name, network speed, sound output and switching,
   mouse, keyboard and headphone batteries
 - **UPS:** a desktop's backup battery shows like a battery
-- **Animations:** a short charging show when you plug in, connecting sweep, volume number, springy pulse
+- **Animations:** draws itself in, charging flow, a light running round the ring, Wi-Fi wave, popping
+  bolt and plug, shake on mute, growth under the pointer, and the menu sliding in
 - **Your choice:** every feature has a switch, plus icon size, ring thickness and colours
 - **Safe to remove:** disabling it brings GNOME's icons back
 - **Privacy first:** microphone, camera, screen sharing, location and VPN icons stay visible

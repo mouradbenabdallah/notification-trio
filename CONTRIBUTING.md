@@ -25,7 +25,7 @@ It is written for Ubuntu 24.04. See [docs/TESTING.md](docs/TESTING.md).
 | `src/thermal.js`, `updates.js`, `speed.js` | Temperature, updates and network speed |
 | `prefs.js`, `schemas/` | Preferences |
 | `po/` | Translations |
-| `tools/` | Packaging, benchmark, recording and README art |
+| `tools/` | Packaging, benchmark, recording, icon sheet and README art |
 
 ## Rules
 

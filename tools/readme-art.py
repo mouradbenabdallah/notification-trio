@@ -5,7 +5,7 @@ from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / 'docs'
 FONT = "system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
-GREEN, RED, WHITE = '#59d973', '#ff5a4d', '#fff'
+GREEN, RED, WHITE = '#32d263', '#ff453a', '#fff'
 
 
 def arc(cx, cy, r, a, b):
@@ -15,13 +15,15 @@ def arc(cx, cy, r, a, b):
 
 def icon(s, kind):
     """One icon of size s with its animation, origin at the top left."""
-    c, w = s / 2, s * 0.1
+    c, w = s / 2, s * 0.08
     r = c - w / 2 - s * 0.03
-    y = c + s * 0.13
-    stroke = lambda d, color=WHITE, extra='': (
-        f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{w:.2f}" stroke-linecap="round" {extra}/>')
-    split = kind in ('charging', 'low')
-    ring = arc(c, c, r, 150, 240) + arc(c, c, r, 300, 390) if split else arc(c, c, r, 150, 390)
+    y = c + s * 0.15
+    stroke = lambda d, color=WHITE, extra='', width=w: (
+        f'<path d="{d}" fill="none" stroke="{color}" stroke-width="{width:.2f}" stroke-linecap="round" {extra}/>')
+    text = lambda value, ty, size, color=WHITE, extra='': (
+        f'<text x="{c}" y="{ty:.1f}" font-size="{size:.1f}" font-weight="700" text-anchor="middle" fill="{color}" {extra}>{value}</text>')
+    gap = 30 if kind == 'charging' else 40
+    ring = arc(c, c, r, 150, 270 - gap) + arc(c, c, r, 270 + gap, 390)
     out = [stroke(ring, extra='stroke-opacity=".3"')]
     if kind == 'charging':
         fill = arc(c, c, r, 150, 240) + arc(c, c, r, 300, 345)
@@ -33,38 +35,37 @@ def icon(s, kind):
         out.append(f'<g mask="url(#{mask})">{flow}</g>')
         end = (c + r * math.cos(math.radians(345)), c + r * math.sin(math.radians(345)))
         out.append(f'<circle class="beat" cx="{end[0]:.2f}" cy="{end[1]:.2f}" r="{w:.2f}" fill="#d6ffe0"/>')
-        pts = [(.56, 0), (.40, .17), (.49, .17), (.44, .31), (.61, .12), (.51, .12)]
+        pts = [(.56, 0), (.40, .18), (.49, .18), (.44, .32), (.61, .12), (.51, .12)]
         out.append('<path class="bolt" fill="%s" d="M%sz"/>' % (GREEN, 'L'.join(f'{a*s:.1f} {b*s:.1f}' for a, b in pts)))
     elif kind == 'low':
         out.append(stroke(arc(c, c, r, 150, 176), RED, 'class="pulse"'))
-        out.append(stroke(f'M{c} {s*.05}V{s*.12}', RED, 'class="pulse"'))
-        out.append(f'<rect class="pulse" x="{c-w/2:.2f}" y="{s*.21:.2f}" width="{w:.2f}" height="{w:.2f}" fill="{RED}"/>')
+        out.append(text('12', s * .255, s * .31, RED, 'class="pulse"'))
     else:
-        out.append(stroke(arc(c, c, r, 150, 330)))
+        out.append(stroke(arc(c, c, r, 150, 230) + arc(c, c, r, 310, 350)))
+        number = text('76', s * .255, s * .31)
+        out.append(f'<g class="out">{number}</g>' if kind == 'volume' else number)
     # volume
     if kind == 'muted':
         my, d = c + r - s * 0.06, s * 0.08
         out.append(stroke(f'M{c-d} {my-d}L{c+d} {my+d}M{c-d} {my+d}L{c+d} {my-d}', extra='class="pulse"'))
     else:
-        out.append(stroke(arc(c, c, r, 65, 115), extra='stroke-opacity=".3"'))
-        vol = 'class="vol" pathLength="100" stroke-dasharray="100 100"' if kind == 'volume' else ''
-        # drawn from the left end, like the extension
-        vp = (f'M{c + r*math.cos(math.radians(115)):.2f} {c + r*math.sin(math.radians(115)):.2f}'
-              f'A{r} {r} 0 0 0 {c + r*math.cos(math.radians(65)):.2f} {c + r*math.sin(math.radians(65)):.2f}')
-        out.append(stroke(vp, extra=vol))
+        for i, angle in enumerate((118, 99.5, 80.5, 62)):
+            x = c + r * math.cos(math.radians(angle))
+            dy = c + r * math.sin(math.radians(angle))
+            full = i < (3 if kind != 'volume' else 4)
+            extra = ' class="pulse"' if kind == 'volume' and i == 3 else ''
+            out.append(f'<circle cx="{x:.2f}" cy="{dy:.2f}" r="{s*.055:.2f}" fill="#fff" fill-opacity="{1 if full else .3}"{extra}/>')
     # Wi-Fi
-    wifi = [f'<circle cx="{c}" cy="{y:.2f}" r="{s*.075:.2f}" fill="#fff"/>']
-    for i, rad in enumerate((0.19, 0.34)):
+    wifi = [f'<circle cx="{c}" cy="{y-s*.02:.2f}" r="{s*.085:.2f}" fill="#fff"/>']
+    for i, rad in enumerate((0.18, 0.31)):
         cls = f'class="sweep s{i}"' if kind == 'connecting' else ''
-        wifi.append(f'<path d="{arc(c, round(y, 2), s*rad, 225, 315)}" fill="none" stroke="#fff" '
-                    f'stroke-width="{s*.085:.2f}" stroke-linecap="round" {cls}/>')
+        wifi.append(stroke(arc(c, round(y, 2), s * rad, 222, 318), extra=cls, width=s * .1))
     wifi = ''.join(wifi)
     if kind == 'volume':
-        out.append(f'<g class="out">{wifi}</g><text class="in" x="{c}" y="{c+s*.15:.1f}" font-size="{s*.4:.0f}" '
-                   'font-weight="700" text-anchor="middle" fill="#fff">80</text>')
+        out.append(f'<g class="out">{wifi}</g>' + text('80', c + s * .15, s * .4, extra='class="in"'))
     elif kind == 'off':
         out.append(f'<g opacity=".3">{wifi}</g>')
-        out.append(stroke(f'M{c-s*.22} {y-s*.36}L{c+s*.22} {y+s*.05}'))
+        out.append(stroke(f'M{c-s*.22} {y-s*.33}L{c+s*.22} {y+s*.05}'))
     else:
         out.append(wifi)
     return ''.join(out)
@@ -78,7 +79,6 @@ CSS = '''
 @keyframes bolt{0%,40%,70%,100%{transform:scale(1)}55%{transform:scale(1.2)}}
 .sweep{animation:sweep 1.2s steps(1) infinite}.s1{animation-name:sweep2}
 @keyframes sweep{0%{opacity:.3}33%,100%{opacity:1}}@keyframes sweep2{0%{opacity:.3}66%,100%{opacity:1}}
-.vol{animation:vol 4s cubic-bezier(.2,.7,.3,1) infinite}@keyframes vol{0%,15%{stroke-dashoffset:50}28%,80%{stroke-dashoffset:15}95%,100%{stroke-dashoffset:50}}
 .out{animation:out 4s ease infinite}@keyframes out{0%,14%,62%,100%{opacity:1}20%,55%{opacity:0}}
 .in{animation:in 4s ease infinite}@keyframes in{0%,14%,62%,100%{opacity:0}20%,55%{opacity:1}}
 .pulse{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}

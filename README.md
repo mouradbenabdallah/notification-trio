@@ -43,23 +43,22 @@ Status Trio is a free GNOME Shell extension that shows your network, battery and
 
 ## Features
 
-- **Live** battery, network and volume, without polling
 - **Made for PCs:** a desktop, or a full laptop on its charger, gets the volume on the big ring
+- **Live** battery, network and volume
+- **Mouse:** scroll to change the volume, middle-click to mute, click for Quick Settings
+- **Marks on the icon:** computer running hot, microphone muted, Do Not Disturb, updates waiting
+- **In Quick Settings:** battery and time left, Wi-Fi name, network speed, sound output and switching,
+  mouse, keyboard and headphone batteries
+- **UPS:** a desktop's backup battery shows like a battery
 - **Animations:** a short charging show when you plug in, connecting sweep, volume number, springy pulse
-- **Light:** nothing redraws while nothing changes
-- **Scroll** on the icon to change the volume, **click** for Quick Settings
+- **Your choice:** every feature has a switch, plus icon size, ring thickness and colours
 - **Safe to remove:** disabling it brings GNOME's icons back
 - **Privacy first:** microphone, camera, screen sharing, location and VPN icons stay visible
-- **Accessible:** a spoken description, and low battery is never shown by colour alone
-- **Details in Quick Settings:** battery percentage, time remaining, Wi-Fi name
-- **Headphones:** their battery appears in the icon when they connect
-- **Your layout:** swap battery and volume, and choose when the battery counts as low
+- **Accessible:** a spoken description, and no warning relies on colour alone
 - **English, French and Arabic**
-- **Preferences:** animations, battery percentage, colours
-- **Respects GNOME's setting** to turn animations off
 
 <div align="center">
-<img src="docs/quick-settings.png" width="414" alt="Quick Settings with a line reading Battery 40%, 1 h left.">
+<img src="docs/quick-settings.png" width="414" alt="Quick Settings with battery, network speed, sound outputs and a Status Trio settings button.">
 </div>
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
@@ -109,8 +108,9 @@ journalctl -o cat /usr/bin/gnome-shell | grep -i status-trio
 | Action | Result |
 | :--- | :--- |
 | Scroll on the icon | Volume up or down |
+| Middle-click the icon | Mute or unmute |
 | Click the icon | GNOME's Quick Settings |
-| `gnome-extensions prefs status-trio@mouradbenabdallah` | Preferences |
+| **Status Trio settings** in Quick Settings | All the settings |
 
 <p align="center"><img src="docs/line.svg" width="100%" height="4" alt=""></p>
 

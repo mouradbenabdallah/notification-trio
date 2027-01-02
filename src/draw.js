@@ -83,8 +83,11 @@ function drawChargingEffect(cr, c, radius, width, level, {head, beat}, color) {
     }
 }
 
+// Ring thickness as a share of the icon size; set by drawIcon.
+let thickness = 0.1;
+
 function geometry(s) {
-    const width = s * 0.1;
+    const width = s * thickness;
     return {c: s / 2, width, radius: s / 2 - width / 2 - s * 0.03};
 }
 
@@ -235,15 +238,53 @@ function drawNumber(cr, s, {text, alpha, glyph}, colors) {
     cr.newPath();
 }
 
+// One mark in the lower right corner. Each has its own shape, not only a colour.
+function drawBadge(cr, s, badge, colors) {
+    const x = s * 0.83;
+    const y = s * 0.83;
+    const r = s * 0.16;
+    // A gap around the mark, so it does not merge with the ring.
+    cr.save();
+    cr.setOperator(0); // clear
+    dot(cr, [x, y], r * 1.35);
+    cr.restore();
+    if (badge === 'hot') {
+        source(cr, colors.low);
+        cr.moveTo(x, y - r);
+        cr.lineTo(x + r, y + r * 0.8);
+        cr.lineTo(x - r, y + r * 0.8);
+        cr.closePath();
+        cr.fill();
+    } else if (badge === 'mic') {
+        source(cr, colors.low);
+        cr.setLineWidth(s * 0.08);
+        line(cr, x - r * 0.75, y - r * 0.75, x + r * 0.75, y + r * 0.75);
+        line(cr, x - r * 0.75, y + r * 0.75, x + r * 0.75, y - r * 0.75);
+    } else if (badge === 'dnd') {
+        // A crescent moon.
+        source(cr, colors.fg);
+        cr.newSubPath();
+        cr.arc(x, y, r, 50 * RAD, 310 * RAD);
+        cr.curveTo(x - r * 0.2, y - r * 0.4, x - r * 0.2, y + r * 0.4,
+            x + r * Math.cos(50 * RAD), y + r * Math.sin(50 * RAD));
+        cr.fill();
+    } else {
+        source(cr, colors.charging);
+        dot(cr, [x, y], r * 0.8);
+    }
+}
+
 /**
  * @param cr - a Cairo context, origin at the top left of an s by s square
  * @param model - {battery: {level, charging, low, effect}|null,
  *     net: {kind, level, phase, limited}, volume: {level, muted}|null,
- *     overlay: {text, alpha, glyph}|undefined, swap: boolean, reveal: 0..1}
+ *     overlay: {text, alpha, glyph}|undefined, swap: boolean, reveal: 0..1,
+ *     badge: 'hot'|'mic'|'dnd'|'update'|null, thickness}. net may be null.
  * @param colors - {fg, low, charging} as [r, g, b] in 0..1
  */
 export function drawIcon(cr, s, model, colors) {
     const {battery, net, volume, overlay, swap} = model;
+    thickness = model.thickness ?? 0.1;
     cr.setLineCap(1); // round
     cr.setLineJoin(1);
     const gauges = [batteryGauge(battery, colors), volumeGauge(volume, colors)];
@@ -258,15 +299,23 @@ export function drawIcon(cr, s, model, colors) {
         drawBottom(cr, s, bottom, colors);
     if (marker)
         drawMarker(cr, s, battery, volumeOnRing ? null : battery.level, colors);
+    drawCentre(cr, s, net, overlay, !ring, colors);
+    if (model.badge)
+        drawBadge(cr, s, model.badge, colors);
+}
+
+// The network symbol, cross-fading to a number.
+function drawCentre(cr, s, net, overlay, big, colors) {
     const mix = overlay?.alpha ?? 0;
     if (mix <= 0) {
         // The common case: no off-screen buffer.
-        drawNetwork(cr, s, net, !ring, colors);
+        if (net)
+            drawNetwork(cr, s, net, big, colors);
         return;
     }
-    if (mix < 1) {
+    if (mix < 1 && net) {
         cr.pushGroup();
-        drawNetwork(cr, s, net, !ring, colors);
+        drawNetwork(cr, s, net, big, colors);
         cr.popGroupToSource();
         cr.paintWithAlpha(1 - mix);
     }

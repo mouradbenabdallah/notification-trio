@@ -108,3 +108,108 @@ msgstr "Volume sur l’anneau quand l’ordinateur est branché et chargé"
 
 msgid "Repeat the charging animation"
 msgstr "Répéter l’animation de charge"
+
+msgid "Status Trio settings"
+msgstr "Réglages de Status Trio"
+
+msgid "Computer is hot: %s °C"
+msgstr "L’ordinateur chauffe : %s °C"
+
+msgid "Microphone muted"
+msgstr "Micro coupé"
+
+msgid "Do Not Disturb"
+msgstr "Ne pas déranger"
+
+msgid "Updates waiting: %s"
+msgstr "Mises à jour en attente : %s"
+
+msgid "UPS %s%"
+msgstr "Onduleur %s %"
+
+msgid "Sound: %s"
+msgstr "Son : %s"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Reset all settings"
+msgstr "Réinitialiser tous les réglages"
+
+msgid "Icon"
+msgstr "Icône"
+
+msgid "What the icon shows"
+msgstr "Ce que montre l’icône"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Battery"
+msgstr "Batterie"
+
+msgid "Hide the GNOME icons it replaces"
+msgstr "Masquer les icônes GNOME remplacées"
+
+msgid "Look"
+msgstr "Apparence"
+
+msgid "Icon size"
+msgstr "Taille de l’icône"
+
+msgid "Ring thickness"
+msgstr "Épaisseur de l’anneau"
+
+msgid "Menu and mouse"
+msgstr "Menu et souris"
+
+msgid "Mouse"
+msgstr "Souris"
+
+msgid "Scroll to change the volume"
+msgstr "Molette pour régler le volume"
+
+msgid "Middle-click to mute"
+msgstr "Clic du milieu pour couper le son"
+
+msgid "Quick Settings"
+msgstr "Réglages rapides"
+
+msgid "Name of the sound output"
+msgstr "Nom de la sortie audio"
+
+msgid "Switch sound output"
+msgstr "Changer de sortie audio"
+
+msgid "Network speed"
+msgstr "Débit réseau"
+
+msgid "Mouse and keyboard battery"
+msgstr "Batterie de la souris et du clavier"
+
+msgid "Settings button"
+msgstr "Bouton des réglages"
+
+msgid "Alerts"
+msgstr "Alertes"
+
+msgid "Marks on the icon (the most urgent one shows)"
+msgstr "Repères sur l’icône (le plus urgent s’affiche)"
+
+msgid "Computer running hot"
+msgstr "Ordinateur en surchauffe"
+
+msgid "Hot from (°C)"
+msgstr "Chaud à partir de (°C)"
+
+msgid "Updates waiting"
+msgstr "Mises à jour en attente"
+
+msgid "Battery and devices"
+msgstr "Batterie et appareils"
+
+msgid "Show the battery of a UPS"
+msgstr "Afficher la batterie d’un onduleur"

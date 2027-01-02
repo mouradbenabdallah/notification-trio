@@ -1,7 +1,7 @@
 // gjs -m tests/unit/state.test.js
 import System from 'system';
 import {chargingFrame, BURST_MS, CYCLE_MS, BEAT_MS} from '../../src/charging.js';
-import {describe, detailLines, formatDuration, isLow, shownBattery, wifiLevel} from '../../src/state.js';
+import {describe, detailLines, formatDuration, formatSpeed, networkBytes, pickBadge, isLow, shownBattery, wifiLevel} from '../../src/state.js';
 
 let failed = 0;
 function equal(name, actual, expected) {
@@ -42,7 +42,7 @@ equal('whole hours', formatDuration(7200), '2 h');
 equal('details', detailLines({
     battery: battery(40, {seconds: 3600}),
     net: {kind: 'wifi', name: 'Home'},
-    headphones: [{name: 'Buds', percent: 80}],
+    devices: [{name: 'Buds', percent: 80}],
 }).join(' | '), 'Battery 40% · 1 h left | Wi-Fi: Home | Buds: 80%');
 
 const on = {rest: true, swap: false, low: false};
@@ -52,6 +52,16 @@ equal('charging battery shows', shownBattery(battery(80, {charging: true}), on).
 equal('low held battery shows', shownBattery(battery(9, {holding: true}), {...on, low: true}).percent, 9);
 equal('rest can be turned off', shownBattery(battery(100, {full: true}), {...on, rest: false}).percent, 100);
 equal('swapped layout keeps it', shownBattery(battery(100, {full: true}), {...on, swap: true}).percent, 100);
+
+equal('speed in bytes', formatSpeed(12), '12 B/s');
+equal('speed in KB', formatSpeed(1536), '1.5 KB/s');
+equal('speed in MB', formatSpeed(25 * 1024 * 1024), '25 MB/s');
+equal('network bytes skip loopback', JSON.stringify(networkBytes(
+    'Inter-| Receive\n lo: 9 0 0 0 0 0 0 0 9 0\n enp3s0: 100 1 0 0 0 0 0 0 40 1\n wlan0: 5 1 0 0 0 0 0 0 6 1\n')),
+    '{"down":105,"up":46}');
+equal('hot beats the rest', pickBadge({hot: 90, micMuted: true, dnd: true, updates: 3}), 'hot');
+equal('updates last', pickBadge({updates: 3}), 'update');
+equal('no badge', pickBadge({hot: 0, updates: 0}), null);
 
 print(failed ? `${failed} failed` : 'all unit tests passed');
 System.exit(failed ? 1 : 0);

@@ -73,11 +73,54 @@ export function describe({battery, net, volume}, threshold = LOW_BATTERY, t = sa
     return [describeBattery(battery, threshold, t), describeNetwork(net, t), describeVolume(volume, t)].join('; ');
 }
 
+// Bytes received and sent by the real network cards, from /proc/net/dev.
+export function networkBytes(text) {
+    const virtual = /^(lo|veth|docker|br-|virbr|tun|tap|wg|vnet|podman)/;
+    const total = {down: 0, up: 0};
+    for (const line of text.split('\n')) {
+        const [name, rest] = line.split(':');
+        if (rest === undefined || virtual.test(name.trim()))
+            continue;
+        const fields = rest.trim().split(/\s+/).map(Number);
+        total.down += fields[0];
+        total.up += fields[8];
+    }
+    return total;
+}
+
+// 1536 -> "1.5 KB/s"
+export function formatSpeed(bytes) {
+    const units = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
+    let value = bytes;
+    let unit = 0;
+    while (value >= 1000 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+    return `${value < 10 && unit ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+// The icon has room for one mark, so the most urgent wins.
+export function pickBadge({hot, micMuted, dnd, updates}) {
+    return [[hot, 'hot'], [micMuted, 'mic'], [dnd, 'dnd'], [updates, 'update']]
+        .find(([on]) => on)?.[1] ?? null;
+}
+
+// What the marks mean, for the menu and the screen reader.
+export function noticeLines({hot, micMuted, dnd, updates}, t = same) {
+    return [
+        hot && t('Computer is hot: %s °C').replace('%s', Math.round(hot)),
+        micMuted && t('Microphone muted'),
+        dnd && t('Do Not Disturb'),
+        updates && t('Updates waiting: %s').replace('%s', updates),
+    ].filter(Boolean);
+}
+
 // The lines shown in the Quick Settings menu.
-export function detailLines({battery, net, headphones}, t = same) {
+export function detailLines({battery, net, devices, output, speed, notices}, t = same) {
     const lines = [];
     if (battery) {
-        let text = percent(t('Battery %s%'), battery.percent);
+        let text = percent(t(battery.ups ? 'UPS %s%' : 'Battery %s%'), battery.percent);
         if (battery.full)
             text += ` · ${t('fully charged')}`;
         else if (battery.holding)
@@ -86,9 +129,13 @@ export function detailLines({battery, net, headphones}, t = same) {
             text += ` · ${t(battery.charging ? '%s until full' : '%s left').replace('%s', formatDuration(battery.seconds, t))}`;
         lines.push(text);
     }
-    if (net.kind === 'wifi' && net.name)
+    if (net?.kind === 'wifi' && net.name)
         lines.push(t('Wi-Fi: %s').replace('%s', net.name));
-    for (const device of headphones ?? [])
+    if (speed)
+        lines.push(`↓ ${formatSpeed(speed.down)}   ↑ ${formatSpeed(speed.up)}`);
+    if (output)
+        lines.push(t('Sound: %s').replace('%s', output));
+    for (const device of devices ?? [])
         lines.push(`${device.name}: ${Math.round(device.percent)}%`);
-    return lines;
+    return [...lines, ...noticeLines(notices ?? {}, t)];
 }

@@ -7,7 +7,7 @@ import {SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {chargingFrame, FRAME_MS, LOOP_FRAME_MS, PLAY_MS} from './charging.js';
 import {drawIcon} from './draw.js';
-import {describe, isLow, shownBattery, wifiLevel} from './state.js';
+import {describe, isLow, noticeLines, pickBadge, shownBattery, wifiLevel} from './state.js';
 
 const GLIDE_MS = 350;
 const SWEEP_MS = 450;
@@ -21,13 +21,14 @@ function parseColor(text) {
 
 export const TrioIndicator = GObject.registerClass(
 class TrioIndicator extends SystemIndicator {
-    constructor(settings, onScroll, translate) {
+    constructor(settings, {onScroll, onMiddleClick}, translate) {
         super();
         this._t = translate;
         this._colors = null;
         this._overlayOverride = null;
         this._settings = settings;
         this._onScroll = onScroll;
+        this._notices = {};
         this._model = {battery: null, net: {kind: 'unavailable'}, volume: null};
         this._phase = 0;
         this._charge = null; // Clutter.Timeline while the charging effect plays
@@ -38,12 +39,12 @@ class TrioIndicator extends SystemIndicator {
 
         this._area = new St.DrawingArea({
             style_class: 'system-status-icon',
-            style: 'width: 20px; height: 20px; padding: 0;',
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._area.set_pivot_point(0.5, 0.5);
         this._area.connect('repaint', () => this._repaint());
         this.add_child(this._area);
+        this._resize();
 
         this._label = new St.Label({y_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._label);
@@ -60,9 +61,16 @@ class TrioIndicator extends SystemIndicator {
         this._reveal.value = 1;
 
         this.connect('scroll-event', (_actor, event) => this._scroll(event));
+        this.connect('button-press-event', (_actor, event) => {
+            if (event.get_button() !== Clutter.BUTTON_MIDDLE || !this._settings.get_boolean('middle-click-mute'))
+                return Clutter.EVENT_PROPAGATE;
+            onMiddleClick();
+            return Clutter.EVENT_STOP;
+        });
         this._settings.connectObject('changed', () => {
             this._colors = null;
             this._key = null;
+            this._resize();
             this._refresh();
         }, this);
         St.Settings.get().connectObject('notify::enable-animations', () => this._refresh(), this);
@@ -113,6 +121,17 @@ class TrioIndicator extends SystemIndicator {
             () => ease(1, 340, Clutter.AnimationMode.EASE_OUT_BACK));
     }
 
+    _resize() {
+        const size = this._settings.get_int('icon-size');
+        this._area.style = `width: ${size}px; height: ${size}px; padding: 0;`;
+    }
+
+    // notices: {hot, micMuted, dnd, updates}, only those that are on.
+    setNotices(notices) {
+        this._notices = notices;
+        this._refresh();
+    }
+
     // model: {battery, net, volume} as reported by the sources.
     // volumeByUser: the volume was changed, so show its value for a moment.
     update(model, volumeByUser = false) {
@@ -134,7 +153,7 @@ class TrioIndicator extends SystemIndicator {
 
         const changed = volume && old.volume &&
             (volume.level !== old.volume.level || volume.muted !== old.volume.muted);
-        if (volumeByUser && changed && !volume.muted && this._animate) {
+        if (volumeByUser && changed && !volume.muted && this._animate && this._settings.get_boolean('show-volume')) {
             this._showOverlay(null);
         } else if (volume?.muted) {
             this._cancel('overlay');
@@ -171,20 +190,23 @@ class TrioIndicator extends SystemIndicator {
         }
         // Plays when plugged in (see update), or for as long as it charges if asked to.
         const loop = this._settings.get_boolean('charging-loop');
-        const playing = battery?.charging && this._animate;
+        const playing = battery?.charging && this._animate && this._settings.get_boolean('show-battery');
         if (playing && loop && !(this._charge && this._loop))
             this._playCharging(true);
         else if (this._charge && (!playing || (!loop && this._loop)))
             this._stopCharging();
         this._label.visible = battery !== null && this._settings.get_boolean('show-percentage');
         this._label.text = battery ? `${Math.round(battery.percent)}%` : '';
-        this.accessible_name = describe(this._model, this._settings.get_int('low-level'), this._t);
+        this.accessible_name = [describe(this._model, this._settings.get_int('low-level'), this._t),
+            ...noticeLines(this._notices, this._t)].join('; ');
         this._sweepOnNewRole();
         this._repaintIfChanged();
     }
 
     get _shownBattery() {
         const {battery} = this._model;
+        if (!this._settings.get_boolean('show-battery'))
+            return null;
         return shownBattery(battery, {
             rest: this._settings.get_boolean('rest-when-full'),
             swap: this._settings.get_boolean('swap-gauges'),
@@ -212,7 +234,7 @@ class TrioIndicator extends SystemIndicator {
         const key = [
             battery?.charging, battery && this._isLow(battery), battery !== null,
             net.kind, net.kind === 'wifi' ? wifiLevel(net.strength) : 0, net.limited,
-            volume?.muted, volume !== null, this._phase, this._animate, this._charge !== null,
+            volume?.muted, volume !== null, pickBadge(this._notices), this._phase, this._animate, this._charge !== null,
         ].join();
         if (key !== this._key) {
             this._key = key;
@@ -301,13 +323,16 @@ class TrioIndicator extends SystemIndicator {
             : chargingFrame(this._elapsed, !this._loop);
         drawIcon(cr, size, {
             battery: battery && {level: this._batteryLevel.value, charging: battery.charging, low: this._isLow(battery), effect},
-            net: {
+            net: this._settings.get_boolean('show-network') ? {
                 kind: net.kind,
                 level: net.kind === 'wifi' ? wifiLevel(net.strength) : 0,
                 phase: this._animate ? this._phase : 3,
                 limited: net.limited ?? false,
-            },
-            volume: volume && {level: this._volumeLevel.value, muted: volume.muted},
+            } : null,
+            volume: this._settings.get_boolean('show-volume') && volume
+                ? {level: this._volumeLevel.value, muted: volume.muted} : null,
+            badge: pickBadge(this._notices),
+            thickness: this._settings.get_int('ring-thickness') / 100,
             overlay: {
                 ...this._overlayOverride ?? {text: `${Math.round((volume?.level ?? 0) * 100)}`},
                 alpha: this._overlay.value,

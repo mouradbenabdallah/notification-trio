@@ -2,12 +2,14 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 const NAME = 'org.freedesktop.UPower';
-const HEADSET = 17;
-const HEADPHONES = 19;
+// UPower device types shown in the menu.
+const KINDS = {5: 'mouse', 6: 'keyboard', 17: 'headphones', 19: 'headphones'};
+const FALLBACK = {mouse: 'Mouse', keyboard: 'Keyboard', headphones: 'Headphones'};
 
-// Battery of connected headphones, as UPower reports it. No polling.
-export class Headphones {
-    // onConnect(device) runs for headphones connected after start.
+// Batteries of connected mice, keyboards and headphones, as UPower reports them.
+// No polling.
+export class Devices {
+    // onConnect(device) runs for devices connected after start.
     constructor(onChange, onConnect) {
         this._onChange = onChange;
         this._onConnect = onConnect;
@@ -63,9 +65,9 @@ export class Headphones {
     _read(device) {
         const get = name => device.proxy.get_cached_property(name)?.unpack();
         const percent = get('Percentage') ?? 0;
-        const found = [HEADSET, HEADPHONES].includes(get('Type')) && percent > 0;
+        const kind = KINDS[get('Type')];
         const before = device.info;
-        device.info = found ? {name: get('Model') || 'Headphones', percent} : null;
+        device.info = kind && percent > 0 ? {kind, name: get('Model') || FALLBACK[kind], percent} : null;
         if (device.info && device.announce) {
             device.announce = false;
             this._onConnect(device.info);

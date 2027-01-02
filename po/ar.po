@@ -108,3 +108,108 @@ msgstr "إظهار الصوت على الحلقة عند التوصيل واكت
 
 msgid "Repeat the charging animation"
 msgstr "تكرار حركة الشحن"
+
+msgid "Status Trio settings"
+msgstr "إعدادات Status Trio"
+
+msgid "Computer is hot: %s °C"
+msgstr "الحاسوب ساخن: %s °C"
+
+msgid "Microphone muted"
+msgstr "الميكروفون مكتوم"
+
+msgid "Do Not Disturb"
+msgstr "عدم الإزعاج"
+
+msgid "Updates waiting: %s"
+msgstr "تحديثات في الانتظار: %s"
+
+msgid "UPS %s%"
+msgstr "مزود الطاقة %s%"
+
+msgid "Sound: %s"
+msgstr "الصوت: %s"
+
+msgid "Reset"
+msgstr "إعادة تعيين"
+
+msgid "Reset all settings"
+msgstr "إعادة تعيين كل الإعدادات"
+
+msgid "Icon"
+msgstr "الأيقونة"
+
+msgid "What the icon shows"
+msgstr "ما تعرضه الأيقونة"
+
+msgid "Network"
+msgstr "الشبكة"
+
+msgid "Volume"
+msgstr "مستوى الصوت"
+
+msgid "Battery"
+msgstr "البطارية"
+
+msgid "Hide the GNOME icons it replaces"
+msgstr "إخفاء أيقونات جنوم المستبدلة"
+
+msgid "Look"
+msgstr "المظهر"
+
+msgid "Icon size"
+msgstr "حجم الأيقونة"
+
+msgid "Ring thickness"
+msgstr "سمك الحلقة"
+
+msgid "Menu and mouse"
+msgstr "القائمة والفأرة"
+
+msgid "Mouse"
+msgstr "الفأرة"
+
+msgid "Scroll to change the volume"
+msgstr "التمرير لتغيير مستوى الصوت"
+
+msgid "Middle-click to mute"
+msgstr "النقر الأوسط لكتم الصوت"
+
+msgid "Quick Settings"
+msgstr "الإعدادات السريعة"
+
+msgid "Name of the sound output"
+msgstr "اسم مخرج الصوت"
+
+msgid "Switch sound output"
+msgstr "تبديل مخرج الصوت"
+
+msgid "Network speed"
+msgstr "سرعة الشبكة"
+
+msgid "Mouse and keyboard battery"
+msgstr "بطارية الفأرة ولوحة المفاتيح"
+
+msgid "Settings button"
+msgstr "زر الإعدادات"
+
+msgid "Alerts"
+msgstr "التنبيهات"
+
+msgid "Marks on the icon (the most urgent one shows)"
+msgstr "علامات على الأيقونة (تظهر الأهم)"
+
+msgid "Computer running hot"
+msgstr "ارتفاع حرارة الحاسوب"
+
+msgid "Hot from (°C)"
+msgstr "ساخن ابتداءً من (°C)"
+
+msgid "Updates waiting"
+msgstr "تحديثات في الانتظار"
+
+msgid "Battery and devices"
+msgstr "البطارية والأجهزة"
+
+msgid "Show the battery of a UPS"
+msgstr "عرض بطارية مزود الطاقة"

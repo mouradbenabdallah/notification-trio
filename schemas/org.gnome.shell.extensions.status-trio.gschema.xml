@@ -42,5 +42,84 @@
       <default>false</default>
       <summary>Repeat the charging animation for as long as the battery charges</summary>
     </key>
+    <key name="show-battery" type="b">
+      <default>true</default>
+      <summary>Show the battery in the icon</summary>
+    </key>
+    <key name="show-network" type="b">
+      <default>true</default>
+      <summary>Show the network in the icon</summary>
+    </key>
+    <key name="show-volume" type="b">
+      <default>true</default>
+      <summary>Show the volume in the icon</summary>
+    </key>
+    <key name="hide-gnome-icons" type="b">
+      <default>true</default>
+      <summary>Hide GNOME's own icons</summary>
+    </key>
+    <key name="scroll-volume" type="b">
+      <default>true</default>
+      <summary>Scroll on the icon to change the volume</summary>
+    </key>
+    <key name="middle-click-mute" type="b">
+      <default>true</default>
+      <summary>Middle-click the icon to mute</summary>
+    </key>
+    <key name="settings-button" type="b">
+      <default>true</default>
+      <summary>Settings button in Quick Settings</summary>
+    </key>
+    <key name="output-name" type="b">
+      <default>true</default>
+      <summary>Name of the sound output in the menu</summary>
+    </key>
+    <key name="output-switcher" type="b">
+      <default>true</default>
+      <summary>List of sound outputs in the menu</summary>
+    </key>
+    <key name="network-speed" type="b">
+      <default>true</default>
+      <summary>Network speed while the menu is open</summary>
+    </key>
+    <key name="peripherals" type="b">
+      <default>true</default>
+      <summary>Mouse and keyboard batteries in the menu</summary>
+    </key>
+    <key name="ups" type="b">
+      <default>true</default>
+      <summary>Show the battery of a UPS</summary>
+    </key>
+    <key name="mic-mark" type="b">
+      <default>true</default>
+      <summary>Mark when the microphone is muted</summary>
+    </key>
+    <key name="dnd-mark" type="b">
+      <default>true</default>
+      <summary>Mark during Do Not Disturb</summary>
+    </key>
+    <key name="temperature-warning" type="b">
+      <default>true</default>
+      <summary>Mark when the computer runs hot</summary>
+    </key>
+    <key name="updates-mark" type="b">
+      <default>true</default>
+      <summary>Mark when updates are waiting</summary>
+    </key>
+    <key name="temperature-limit" type="i">
+      <range min="60" max="100"/>
+      <default>85</default>
+      <summary>Temperature in °C above which the computer is hot</summary>
+    </key>
+    <key name="icon-size" type="i">
+      <range min="16" max="28"/>
+      <default>20</default>
+      <summary>Size of the icon in pixels</summary>
+    </key>
+    <key name="ring-thickness" type="i">
+      <range min="6" max="14"/>
+      <default>10</default>
+      <summary>Ring thickness as a percentage of the icon</summary>
+    </key>
   </schema>
 </schemalist>

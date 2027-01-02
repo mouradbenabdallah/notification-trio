@@ -7,14 +7,20 @@ import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 export class Volume {
     constructor(onChange) {
         this.value = null;
+        this.micMuted = false;
+        this.outputs = [];
         this._onChange = onChange;
         this._sound = new Gio.Settings({schema_id: 'org.gnome.desktop.sound'});
         this._control = getMixerControl();
         this._control.connectObject(
             'state-changed', () => this._readSink(),
             'default-sink-changed', () => this._readSink(),
+            'default-source-changed', () => this._readSource(),
+            'stream-added', () => this._readOutputs(),
+            'stream-removed', () => this._readOutputs(),
             this);
         this._readSink();
+        this._readSource();
     }
 
     _readSink() {
@@ -27,6 +33,39 @@ export class Volume {
             this);
         // A different device is not a volume change the user made.
         this._sync(false);
+        this._readOutputs();
+    }
+
+    get _ready() {
+        return this._control.get_state() === Gvc.MixerControlState.READY;
+    }
+
+    _readSource() {
+        this._source?.disconnectObject(this);
+        this._source = this._ready ? this._control.get_default_source() : null;
+        const sync = () => {
+            this.micMuted = this._source?.is_muted ?? false;
+            this._onChange(false);
+        };
+        this._source?.connectObject('notify::is-muted', sync, this);
+        sync();
+    }
+
+    _readOutputs() {
+        const active = this._sink?.get_id();
+        this.outputs = (this._ready ? this._control.get_sinks() : []).map(sink =>
+            ({id: sink.get_id(), name: sink.get_description(), active: sink.get_id() === active}));
+        this._onChange(false);
+    }
+
+    setOutput(id) {
+        const sink = this._control.get_sinks().find(s => s.get_id() === id);
+        if (sink)
+            this._control.set_default_sink(sink);
+    }
+
+    toggleMute() {
+        this._sink?.change_is_muted(!this._sink.is_muted);
     }
 
     _sync(byUser = true) {
@@ -53,7 +92,8 @@ export class Volume {
 
     destroy() {
         this._sink?.disconnectObject(this);
+        this._source?.disconnectObject(this);
         this._control.disconnectObject(this);
-        this._sink = null;
+        this._sink = this._source = null;
     }
 }

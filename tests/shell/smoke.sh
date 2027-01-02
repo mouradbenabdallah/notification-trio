@@ -9,6 +9,9 @@ mock() { gdbus call --system --dest "$1" --object-path "$2" --method "$3" "${@:4
 ev "const S = imports.gi.St.Settings.get(); for (let i = 0; i < 5 && !S.enable_animations; i++) S.uninhibit_animations(); true" >/dev/null
 check "animations on" "imports.gi.St.Settings.get().enable_animations"
 check "extension is active" "$EXT.state === 1"
+check "default size fills the bar" "$TRIO._area.width >= 28"
+# the checks below expect these, not the defaults
+ev "const s = $EXT.stateObj.getSettings(); s.set_boolean('ambient-animation', false); s.set_boolean('charging-loop', false); s.set_boolean('rest-when-full', true); true" >/dev/null
 
 # 3.1 battery
 mock org.freedesktop.UPower $OBJ org.freedesktop.DBus.Mock.SetupDisplayDevice 2 2 75.0 75.0 100.0 10.0 0 3600 true battery-good-symbolic 1
@@ -97,7 +100,7 @@ bat "{'State': <uint32 1>}"; sleep 5
 check "charging effect can repeat" "$TRIO._charge !== null"
 bat "{'State': <uint32 2>}"
 check "repeating effect stops when unplugged" "$TRIO._charge === null"
-ev "$EXT.stateObj.getSettings().reset('charging-loop'); true" >/dev/null
+ev "$EXT.stateObj.getSettings().set_boolean('charging-loop', false); true" >/dev/null
 
 # a full, plugged-in PC: the ring goes to the volume
 bat "{'State': <uint32 4>, 'Percentage': <100.0>}"; sleep 1
@@ -259,8 +262,8 @@ check "updates mark can be turned off" "!$(named 'Updates waiting')"
 setting "reset('updates-mark')"; kill $PKPID
 
 # 10 size, thickness and parts
-setting "set_int('icon-size', 28)"; setting "set_int('ring-thickness', 14)"
-check "icon size follows the setting" "$TRIO._area.width >= 28"
+setting "set_int('icon-size', 32)"; setting "set_int('ring-thickness', 14)"
+check "icon size follows the setting" "$TRIO._area.width >= 32"
 shot 1080 0 200 32 "$T/big.png"
 setting "reset('icon-size')"; setting "reset('ring-thickness')"
 setting "set_boolean('show-network', false)"
@@ -271,11 +274,34 @@ setting "reset('hide-gnome-icons')"; setting "reset('show-network')"
 check "hidden again" "$HIDDEN"
 bat "{'IsPresent': <false>}"
 
+# more animation
+setting "set_boolean('ambient-animation', true)"
+ev "const t = $TRIO; t.shines = 0; t._area.connect('repaint', () => { if (t._shine !== null) t.shines++; }); true" >/dev/null
+sleep 8
+check "light runs round the ring now and then" "$TRIO.shines > 3"
+setting "set_boolean('ambient-animation', false)"
+check "the light can be turned off" "!$TRIO._timers.has('shine') && $TRIO._shine === null"
+ev "const t = $TRIO; t.moved = 0; t._area.connect('notify::translation-x', () => t.moved++); true" >/dev/null
+pactl set-sink-mute test 1; sleep 1
+check "muting shakes the icon" "$TRIO.moved > 3 && $TRIO._area.translation_x === 0"
+pactl set-sink-mute test 0; sleep 1
+ev "$TRIO.hover = false; true" >/dev/null; sleep 1
+ev "const t = $TRIO; t.grown = 0; t._area.connect('notify::scale-x', () => t.grown = Math.max(t.grown, t._area.scale_x)); t.hover = true; true" >/dev/null; sleep 1
+check "grows under the pointer" "$TRIO.grown > 1.1"
+ev "$TRIO.hover = false; true" >/dev/null; sleep 1
+
 # the settings button in the menu opens the preferences
 ev "$QS.menu.open(0); true" >/dev/null; sleep 1
 ev "$SRC._panel._settings.emit('clicked', 0); true" >/dev/null; sleep 4
 check "settings button opens the window and closes the menu" "!$QS.menu.isOpen && global.get_window_actors().some(a => a.meta_window.title === 'Status Trio')"
 shot 0 0 1280 800 "$T/prefs.png"
+
+# cost of the effects that keep moving, on a software renderer
+cost() { local a b; a=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat); sleep 12; b=$(awk '{print $14 + $15}' /proc/$SHELL_PID/stat); echo "     shell CPU ticks in 12 s, $1: $((b - a))"; }
+setting "set_boolean('ambient-animation', true)"; cost "light round the ring"
+setting "set_boolean('ambient-animation', false)"; setting "set_boolean('charging-loop', true)"
+bat "{'State': <uint32 1>, 'IsPresent': <true>}"; cost "repeating charging animation"
+setting "set_boolean('charging-loop', false)"; bat "{'IsPresent': <false>}"
 
 # idle cost: CPU ticks used by the shell over 10 s with nothing changing
 sleep 2

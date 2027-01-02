@@ -10,11 +10,11 @@
       <summary>Show the battery percentage next to the icon</summary>
     </key>
     <key name="low-color" type="s">
-      <default>'#ff5a4d'</default>
+      <default>'#ff453a'</default>
       <summary>Colour of a low battery</summary>
     </key>
     <key name="charging-color" type="s">
-      <default>'#59d973'</default>
+      <default>'#32d263'</default>
       <summary>Colour while charging</summary>
     </key>
     <key name="swap-gauges" type="b">
@@ -35,11 +35,11 @@
       <summary>Show the battery of headphones when they connect</summary>
     </key>
     <key name="rest-when-full" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>When plugged in and full, show the volume on the outer ring</summary>
     </key>
     <key name="charging-loop" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Repeat the charging animation for as long as the battery charges</summary>
     </key>
     <key name="show-battery" type="b">
@@ -112,14 +112,30 @@
       <summary>Temperature in °C above which the computer is hot</summary>
     </key>
     <key name="icon-size" type="i">
-      <range min="16" max="28"/>
-      <default>20</default>
+      <range min="16" max="32"/>
+      <default>28</default>
       <summary>Size of the icon in pixels</summary>
     </key>
     <key name="ring-thickness" type="i">
       <range min="6" max="14"/>
-      <default>10</default>
+      <default>8</default>
       <summary>Ring thickness as a percentage of the icon</summary>
+    </key>
+    <key name="ring-number" type="b">
+      <default>true</default>
+      <summary>Number at the top of the ring</summary>
+    </key>
+    <key name="volume-dots" type="b">
+      <default>true</default>
+      <summary>Show the volume as four dots</summary>
+    </key>
+    <key name="hover-animation" type="b">
+      <default>true</default>
+      <summary>Grow the icon under the pointer</summary>
+    </key>
+    <key name="ambient-animation" type="b">
+      <default>true</default>
+      <summary>A highlight runs round the ring now and then</summary>
     </key>
   </schema>
 </schemalist>

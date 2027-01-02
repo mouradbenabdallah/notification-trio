@@ -213,3 +213,15 @@ msgstr "البطارية والأجهزة"
 
 msgid "Show the battery of a UPS"
 msgstr "عرض بطارية مزود الطاقة"
+
+msgid "Number at the top of the ring"
+msgstr "رقم أعلى الحلقة"
+
+msgid "Volume as dots"
+msgstr "الصوت على شكل نقاط"
+
+msgid "Light running round the ring"
+msgstr "ضوء يدور حول الحلقة"
+
+msgid "Grow under the pointer"
+msgstr "تكبير عند المرور بالمؤشر"

@@ -34,8 +34,20 @@ export class Panel {
         box.add_child(this._outputs);
         box.add_child(this._settings);
         this._item.add_child(box);
+        this._box = box;
         qs.menu.addItem(this._item, 2);
         this._outputKey = '';
+    }
+
+    // Fades and slides in each time Quick Settings opens.
+    animateIn() {
+        this._box.remove_all_transitions();
+        this._box.opacity = 0;
+        this._box.translation_y = -10;
+        this._box.ease({
+            opacity: 255, translation_y: 0, delay: 60, duration: 260,
+            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+        });
     }
 
     // outputs: [{id, name, active}], empty to hide the list

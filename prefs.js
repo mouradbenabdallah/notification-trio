@@ -76,14 +76,18 @@ export default class StatusTrioPreferences extends ExtensionPreferences {
                 toggle(s, 'hide-gnome-icons', _('Hide the GNOME icons it replaces')),
             ]],
             [_('Look'), [
-                number(s, 'icon-size', _('Icon size'), 16, 28, 1),
+                number(s, 'icon-size', _('Icon size'), 16, 32, 1),
                 number(s, 'ring-thickness', _('Ring thickness'), 6, 14, 1),
+                toggle(s, 'ring-number', _('Number at the top of the ring')),
+                toggle(s, 'volume-dots', _('Volume as dots')),
                 color(s, 'charging-color', _('Charging colour')),
                 color(s, 'low-color', _('Low battery colour')),
             ]],
             [_('Animations'), [
                 toggle(s, 'animations', _('Animations')),
                 toggle(s, 'charging-loop', _('Repeat the charging animation')),
+                toggle(s, 'ambient-animation', _('Light running round the ring')),
+                toggle(s, 'hover-animation', _('Grow under the pointer')),
             ]],
         ]));
         window.add(page(_('Menu and mouse'), 'input-mouse-symbolic', [

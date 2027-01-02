@@ -13,6 +13,11 @@ const GLIDE_MS = 350;
 const SWEEP_MS = 450;
 const OVERLAY_MS = 1500;
 const PHASE_MS = 300;
+const INTRO_MS = 900;
+const WAVE_MS = 600;
+const POP_MS = 420;
+const SHINE_MS = 1300;
+const SHINE_EVERY_MS = 6000;
 
 function parseColor(text) {
     const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(text);
@@ -31,7 +36,7 @@ class TrioIndicator extends SystemIndicator {
         this._notices = {};
         this._model = {battery: null, net: {kind: 'unavailable'}, volume: null};
         this._phase = 0;
-        this._charge = null; // Clutter.Timeline while the charging effect plays
+        this._charge = null; // {loop, elapsed} while the charging effect plays
         this._key = null;
         this._ringRole = null;
         this._timers = new Map();
@@ -59,6 +64,14 @@ class TrioIndicator extends SystemIndicator {
         this._overlay = adjustment(1);
         this._reveal = adjustment(1);
         this._reveal.value = 1;
+        this._wave = adjustment(1);
+        this._wave.value = 1;
+        this._pop = adjustment(2); // springs overshoot 1
+        this._pop.value = 1;
+        this._shine = null; // 0..1 while the highlight is running
+
+        this.track_hover = true;
+        this.connect('notify::hover', () => this._grow(this.hover ? 1.14 : 1));
 
         this.connect('scroll-event', (_actor, event) => this._scroll(event));
         this.connect('button-press-event', (_actor, event) => {
@@ -110,6 +123,92 @@ class TrioIndicator extends SystemIndicator {
         this._timers.delete(name);
     }
 
+    _grow(scale) {
+        if (!this._animate || !this._settings.get_boolean('hover-animation'))
+            scale = 1;
+        this._area.ease({
+            scale_x: scale, scale_y: scale, duration: 220,
+            mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        });
+    }
+
+    // Runs an adjustment from 0 to 1.
+    _play(adjustment, duration, mode = Clutter.AnimationMode.EASE_OUT_CUBIC) {
+        adjustment.remove_transition('value');
+        if (!this._animate || !this._area.mapped) {
+            adjustment.value = 1;
+            return;
+        }
+        adjustment.value = 0;
+        adjustment.ease(1, {duration, mode});
+    }
+
+    // The little shake of "no": used when the sound is muted.
+    _shake() {
+        if (!this._animate)
+            return;
+        const steps = [-3, 3, -2, 2, 0];
+        const next = () => {
+            if (!steps.length)
+                return;
+            this._area.ease({
+                translation_x: steps.shift(), duration: 60,
+                mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD, onComplete: next,
+            });
+        };
+        next();
+    }
+
+    // Every few seconds a highlight runs round the ring.
+    _scheduleShine() {
+        const wanted = this._animate && this._settings.get_boolean('ambient-animation');
+        if (!wanted) {
+            this._cancel('shine');
+            this._cancel('shine-frame');
+            this._shine = null;
+            return;
+        }
+        if (this._timers.has('shine'))
+            return;
+        this._after('shine', SHINE_EVERY_MS, () => {
+            if (this._charge === null && this._area.mapped)
+                this._runShine();
+            this._scheduleShine();
+        });
+    }
+
+    _runShine() {
+        this._shine = 0;
+        this._animation('shine-frame', LOOP_FRAME_MS, elapsed => {
+            const t = elapsed / SHINE_MS;
+            this._shine = t < 1 ? (1 - Math.cos(Math.PI * t)) / 2 : null;
+            return t < 1;
+        });
+    }
+
+    // What changed since the last report, turned into movement.
+    _react(old, model) {
+        if (!old.volume || !model.volume) {
+            // First full report: everything draws itself in.
+            if (model.volume) {
+                this._play(this._reveal, INTRO_MS);
+                this._play(this._wave, INTRO_MS, Clutter.AnimationMode.LINEAR);
+                this._play(this._pop, INTRO_MS, Clutter.AnimationMode.EASE_OUT_BACK);
+            }
+            return;
+        }
+        const wifi = net => net.kind === 'wifi' ? wifiLevel(net.strength) : net.kind;
+        if (wifi(old.net) !== wifi(model.net))
+            this._play(this._wave, WAVE_MS, Clutter.AnimationMode.LINEAR);
+        if (!old.volume.muted && model.volume.muted)
+            this._shake();
+        const state = b => [b?.charging, b?.full, b?.holding, b !== null].join();
+        if (state(old.battery) !== state(model.battery))
+            this._play(this._pop, POP_MS, Clutter.AnimationMode.EASE_OUT_BACK);
+        if (model.battery?.full && old.battery && !old.battery.full)
+            this._pulse();
+    }
+
     _pulse() {
         if (!this._animate)
             return;
@@ -151,6 +250,7 @@ class TrioIndicator extends SystemIndicator {
         else if (this._isLow(battery) && old.battery && !this._isLow(old.battery))
             this._pulse();
 
+        this._react(old, model);
         const changed = volume && old.volume &&
             (volume.level !== old.volume.level || volume.muted !== old.volume.muted);
         if (volumeByUser && changed && !volume.muted && this._animate && this._settings.get_boolean('show-volume')) {
@@ -191,15 +291,16 @@ class TrioIndicator extends SystemIndicator {
         // Plays when plugged in (see update), or for as long as it charges if asked to.
         const loop = this._settings.get_boolean('charging-loop');
         const playing = battery?.charging && this._animate && this._settings.get_boolean('show-battery');
-        if (playing && loop && !(this._charge && this._loop))
+        if (playing && loop && !this._charge?.loop)
             this._playCharging(true);
-        else if (this._charge && (!playing || (!loop && this._loop)))
+        else if (this._charge && (!playing || (!loop && this._charge.loop)))
             this._stopCharging();
         this._label.visible = battery !== null && this._settings.get_boolean('show-percentage');
         this._label.text = battery ? `${Math.round(battery.percent)}%` : '';
         this.accessible_name = [describe(this._model, this._settings.get_int('low-level'), this._t),
             ...noticeLines(this._notices, this._t)].join('; ');
         this._sweepOnNewRole();
+        this._scheduleShine();
         this._repaintIfChanged();
     }
 
@@ -219,11 +320,22 @@ class TrioIndicator extends SystemIndicator {
         if (!this._model.volume)
             return;
         const role = this._settings.get_boolean('swap-gauges') || !this._shownBattery ? 'volume' : 'battery';
-        if (this._ringRole && role !== this._ringRole && this._animate) {
-            this._reveal.value = 0;
-            this._glide(this._reveal, 1, SWEEP_MS);
+        if (this._ringRole && role !== this._ringRole) {
+            this._play(this._reveal, SWEEP_MS);
+            this._play(this._pop, POP_MS, Clutter.AnimationMode.EASE_OUT_BACK);
         }
         this._ringRole = role;
+    }
+
+    // The figure at the top of the ring: of whatever the ring shows.
+    get _number() {
+        if (!this._settings.get_boolean('ring-number'))
+            return null;
+        const battery = this._shownBattery;
+        const volume = this._settings.get_boolean('show-volume') ? this._model.volume : null;
+        if (battery && !this._settings.get_boolean('swap-gauges'))
+            return `${Math.round(battery.percent)}`;
+        return volume ? `${Math.round(volume.level * 100)}` : null;
     }
 
     // Sources report often (signal strength, battery readings). Redraw only when
@@ -234,7 +346,7 @@ class TrioIndicator extends SystemIndicator {
         const key = [
             battery?.charging, battery && this._isLow(battery), battery !== null,
             net.kind, net.kind === 'wifi' ? wifiLevel(net.strength) : 0, net.limited,
-            volume?.muted, volume !== null, pickBadge(this._notices), this._phase, this._animate, this._charge !== null,
+            volume?.muted, volume !== null, this._number, battery?.full || battery?.holding, pickBadge(this._notices), this._phase, this._animate, this._charge !== null,
         ].join();
         if (key !== this._key) {
             this._key = key;
@@ -250,36 +362,35 @@ class TrioIndicator extends SystemIndicator {
         });
     }
 
-    // A Clutter timeline ticks with the screen's refresh. The effect itself follows
-    // the wall clock, so it lasts the same on any display.
+    // Calls draw(elapsed ms) at a fixed rate until it returns false. A timer, not
+    // a Clutter timeline: a running timeline keeps the whole screen rendering.
+    _animation(name, interval, draw) {
+        const start = GLib.get_monotonic_time();
+        const next = () => this._after(name, interval, () => {
+            if (draw((GLib.get_monotonic_time() - start) / 1000))
+                next();
+            this._area.queue_repaint();
+        });
+        next();
+    }
+
     _playCharging(loop) {
         this._stopCharging();
         if (!this._animate)
             return;
-        const timeline = new Clutter.Timeline({actor: this._area, duration: PLAY_MS});
-        timeline.repeat_count = -1;
-        const start = GLib.get_monotonic_time();
-        const interval = loop ? LOOP_FRAME_MS : FRAME_MS;
-        let drawn = -interval;
-        timeline.connect('new-frame', () => {
-            const elapsed = (GLib.get_monotonic_time() - start) / 1000;
+        this._charge = {loop, elapsed: 0};
+        this._animation('charge', loop ? LOOP_FRAME_MS : FRAME_MS, elapsed => {
             if (!loop && elapsed >= PLAY_MS) {
-                this._stopCharging();
-            } else if (elapsed - drawn < interval) {
-                return;
+                this._charge = null;
+                return false;
             }
-            drawn = elapsed;
-            this._elapsed = elapsed;
-            this._area.queue_repaint();
+            this._charge.elapsed = elapsed;
+            return true;
         });
-        this._charge = timeline;
-        this._loop = loop;
-        this._elapsed = 0;
-        timeline.start();
     }
 
     _stopCharging() {
-        this._charge?.stop();
+        this._cancel('charge');
         this._charge = null;
     }
 
@@ -320,14 +431,18 @@ class TrioIndicator extends SystemIndicator {
         const battery = this._shownBattery;
         cr.translate((width - size) / 2, (height - size) / 2);
         const effect = this._charge === null ? null
-            : chargingFrame(this._elapsed, !this._loop);
+            : chargingFrame(this._charge.elapsed, !this._charge.loop);
         drawIcon(cr, size, {
-            battery: battery && {level: this._batteryLevel.value, charging: battery.charging, low: this._isLow(battery), effect},
+            battery: battery && {
+                level: this._batteryLevel.value, charging: battery.charging,
+                plugged: Boolean(battery.full || battery.holding), low: this._isLow(battery), effect,
+            },
             net: this._settings.get_boolean('show-network') ? {
                 kind: net.kind,
                 level: net.kind === 'wifi' ? wifiLevel(net.strength) : 0,
                 phase: this._animate ? this._phase : 3,
                 limited: net.limited ?? false,
+                wave: this._wave.value,
             } : null,
             volume: this._settings.get_boolean('show-volume') && volume
                 ? {level: this._volumeLevel.value, muted: volume.muted} : null,
@@ -339,6 +454,10 @@ class TrioIndicator extends SystemIndicator {
             },
             swap: this._settings.get_boolean('swap-gauges'),
             reveal: this._reveal.value,
+            dots: this._settings.get_boolean('volume-dots'),
+            number: this._number,
+            pop: this._pop.value,
+            shine: this._shine,
         }, {fg: [fg.red / 255, fg.green / 255, fg.blue / 255], ...this._parsedColors()});
         cr.$dispose();
     }
@@ -346,7 +465,8 @@ class TrioIndicator extends SystemIndicator {
     destroy() {
         [...this._timers.keys()].forEach(name => this._cancel(name));
         this._stopCharging();
-        [this._batteryLevel, this._volumeLevel, this._overlay, this._reveal].forEach(a => a.remove_transition('value'));
+        [this._batteryLevel, this._volumeLevel, this._overlay, this._reveal,
+            this._wave, this._pop].forEach(a => a.remove_transition('value'));
         this._area.remove_all_transitions();
         this._settings.disconnectObject(this);
         St.Settings.get().disconnectObject(this);

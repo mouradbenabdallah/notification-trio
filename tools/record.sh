@@ -21,10 +21,12 @@ ev "Main.extensionManager.enableExtension('$UUID'); true" >/dev/null
 pactl set-sink-volume test 40%
 sleep 3
 n=0
+# where the icon sits in the panel
+X=$(ev "Math.round(Main.extensionManager.lookup('$UUID').stateObj._indicator._area.get_transformed_position()[0])" | grep -oE "[0-9]+" | head -1)
 film() { # seconds
     local end=$(($(date +%s%N) + $1 * 1000000000))
     while (($(date +%s%N) < end)); do
-        shot 1160 0 100 32 "$FRAMES/$(printf %04d $n)-$(date +%s%3N).png"
+        shot $((X - 2)) 0 32 32 "$FRAMES/$(printf %04d $n)-$(date +%s%3N).png"
         n=$((n + 1))
     done
 }

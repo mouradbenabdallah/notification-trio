@@ -213,3 +213,15 @@ msgstr "Batterie et appareils"
 
 msgid "Show the battery of a UPS"
 msgstr "Afficher la batterie d’un onduleur"
+
+msgid "Number at the top of the ring"
+msgstr "Nombre en haut de l’anneau"
+
+msgid "Volume as dots"
+msgstr "Volume en points"
+
+msgid "Light running round the ring"
+msgstr "Reflet qui parcourt l’anneau"
+
+msgid "Grow under the pointer"
+msgstr "Agrandir au survol"

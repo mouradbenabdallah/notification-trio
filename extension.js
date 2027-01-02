@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -71,6 +72,8 @@ export default class StatusTrioExtension extends Extension {
         this._speed = new Speed(refresh);
         qs.menu.connectObject('open-state-changed', (_menu, open) => {
             this._speed.setRunning(open && on('network-speed'));
+            if (open && on('animations') && St.Settings.get().enable_animations)
+                this._panel.animateIn();
             update(false);
         }, this);
         this._qs = qs;
